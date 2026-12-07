@@ -45,6 +45,21 @@ class ServiceUnavailableError(AppError):
     message = "The service is starting up. Please try again in a moment."
 
 
+class InvalidDatasetError(AppError):
+    """The FAQ data is missing or malformed: an operator problem, never the user's."""
+
+    code = "invalid_dataset"
+    status_code = HTTPStatus.INTERNAL_SERVER_ERROR
+
+    def __init__(self, detail: str) -> None:
+        # The detail is for logs only; clients get the generic, safe message.
+        super().__init__("The knowledge base is temporarily unavailable.")
+        self.detail = detail
+
+    def __str__(self) -> str:
+        return self.detail
+
+
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
     """Build the single, consistent error payload."""
     return JSONResponse(

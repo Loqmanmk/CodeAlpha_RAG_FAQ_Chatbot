@@ -5,11 +5,13 @@
     .\tasks.ps1 up
     .\tasks.ps1 test
     .\tasks.ps1 add-py -Pkg httpx
+    .\tasks.ps1 nlp -Text "Where is my parcel?"
 #>
 param(
     [Parameter(Position = 0)]
     [string]$Task = "help",
-    [string]$Pkg = ""
+    [string]$Pkg = "",
+    [string]$Text = ""
 )
 
 # Docker prints progress on stderr; Windows PowerShell 5.1 would turn that into
@@ -54,6 +56,7 @@ $tasks = [ordered]@{
         Invoke-Backend "uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uv run --frozen pip-audit -r /tmp/req.txt --disable-pip --no-deps"
         Invoke-Frontend "$FeInstall && pnpm audit --prod"
     }
+    "nlp"            = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.nlp", $Text) }
     "lock"           = { Invoke-Backend "uv lock"; Invoke-Frontend "pnpm install" }
     "add-py"         = { Assert-Pkg; Invoke-Backend "uv add $Pkg" }
     "add-py-dev"     = { Assert-Pkg; Invoke-Backend "uv add --dev $Pkg" }

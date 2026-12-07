@@ -8,7 +8,7 @@ FE      := $(DC) run --rm --no-deps frontend
 
 .DEFAULT_GOAL := help
 .PHONY: help up down logs build ps restart test test-backend test-frontend \
-        lint lint-backend lint-frontend format typecheck check audit lock \
+        lint lint-backend lint-frontend format typecheck check audit lock nlp \
         shell-backend shell-frontend add-py add-py-dev add-js add-js-dev \
         prod-up prod-down prod-logs
 
@@ -63,6 +63,10 @@ check: lint typecheck test ## Pre-commit gate: lint + types + tests
 audit: ## Scan dependencies for known vulnerabilities
 	$(BE) sh -c "uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uv run --frozen pip-audit -r /tmp/req.txt --disable-pip --no-deps"
 	$(FE) sh -c "pnpm install --frozen-lockfile && pnpm audit --prod"
+
+# ---- NLP ----
+nlp: ## Show each preprocessing step: make nlp text="Where is my parcel?"
+	$(BE) uv run --frozen python -m app.nlp "$(text)"
 
 # ---- Dependencies (lockfiles are updated in the repo) ----
 lock: ## Regenerate backend and frontend lockfiles

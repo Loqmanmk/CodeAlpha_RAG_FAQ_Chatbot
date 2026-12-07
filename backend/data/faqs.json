@@ -1,0 +1,450 @@
+[
+  {
+    "id": 1,
+    "question": "How do I place an order?",
+    "answer": "Add the items you want to your cart, open the cart and select Checkout. Enter your shipping address, choose a delivery option and a payment method, then confirm. You'll get an order confirmation email within a few minutes.",
+    "category": "orders",
+    "tags": ["checkout", "cart", "buy"]
+  },
+  {
+    "id": 2,
+    "question": "How can I track my order?",
+    "answer": "Go to My Account > Orders and select the order to see its live status. Once it ships, we also email you a tracking link from the carrier.",
+    "category": "orders",
+    "tags": ["tracking", "status", "order-status"]
+  },
+  {
+    "id": 3,
+    "question": "Can I change or cancel my order after placing it?",
+    "answer": "You can change or cancel an order within 1 hour of placing it from My Account > Orders. After that, the order is sent to our warehouse and can't be changed, but you can return the items once they arrive.",
+    "category": "orders",
+    "tags": ["cancel", "modify", "change-order"]
+  },
+  {
+    "id": 4,
+    "question": "I didn't receive an order confirmation email. What should I do?",
+    "answer": "First check your spam or promotions folder. If it isn't there, sign in and look under My Account > Orders: if the order is listed, it went through. If it isn't, the payment may not have completed, so please try again or contact us.",
+    "category": "orders",
+    "tags": ["confirmation", "email", "missing-email"]
+  },
+  {
+    "id": 5,
+    "question": "Can I order without creating an account?",
+    "answer": "Yes. Choose Checkout as guest at checkout. You'll still receive confirmation and tracking emails. Creating an account later lets you see your order history and save addresses.",
+    "category": "orders",
+    "tags": ["guest", "guest-checkout", "no-account"]
+  },
+  {
+    "id": 6,
+    "question": "An item in my order is missing. What should I do?",
+    "answer": "Some orders ship in several packages, so check your tracking page first. If everything has been delivered and an item is still missing, contact us within 14 days of delivery with your order number and we'll send it or refund it.",
+    "category": "orders",
+    "tags": ["missing-item", "incomplete", "package"]
+  },
+  {
+    "id": 7,
+    "question": "I received the wrong item. How do I fix this?",
+    "answer": "We're sorry about that. Contact us within 14 days of delivery with your order number and a photo of the item. We'll send the correct item at no cost and give you a prepaid label to return the wrong one.",
+    "category": "orders",
+    "tags": ["wrong-item", "mistake", "incorrect"]
+  },
+  {
+    "id": 8,
+    "question": "Can I add items to an order I already placed?",
+    "answer": "Orders can't be merged once they're placed. If you're within the 1-hour change window, you can cancel and reorder with everything in one cart. Otherwise, place a new order for the extra items.",
+    "category": "orders",
+    "tags": ["add-item", "merge", "modify"]
+  },
+  {
+    "id": 9,
+    "question": "How much does shipping cost?",
+    "answer": "Standard shipping is free on orders over $50. Below that, standard shipping costs $4.99. Express shipping costs $12.99 regardless of the order total.",
+    "category": "shipping",
+    "tags": ["shipping-cost", "fees", "free-shipping"]
+  },
+  {
+    "id": 10,
+    "question": "How long does delivery take?",
+    "answer": "Standard delivery takes 3 to 5 business days and express delivery takes 1 to 2 business days. Orders placed before 2 pm on a business day ship the same day.",
+    "category": "shipping",
+    "tags": ["delivery-time", "how-long", "eta"]
+  },
+  {
+    "id": 11,
+    "question": "Do you ship internationally?",
+    "answer": "Yes, we ship to over 40 countries. International delivery usually takes 7 to 14 business days. The available countries and the exact cost are shown at checkout once you enter your address.",
+    "category": "shipping",
+    "tags": ["international", "abroad", "countries"]
+  },
+  {
+    "id": 12,
+    "question": "Will I have to pay customs duties or import taxes?",
+    "answer": "For international orders, customs duties and import taxes may be charged by your country when the package arrives. These fees are not included in our prices and are paid by the recipient.",
+    "category": "shipping",
+    "tags": ["customs", "duties", "import-tax"]
+  },
+  {
+    "id": 13,
+    "question": "Can I change my shipping address after ordering?",
+    "answer": "You can edit the address within 1 hour of placing the order from My Account > Orders. After the order ships, contact the carrier using your tracking link; many carriers let you redirect the package.",
+    "category": "shipping",
+    "tags": ["address", "change-address", "redirect"]
+  },
+  {
+    "id": 14,
+    "question": "My package says delivered but I can't find it.",
+    "answer": "Check around your door, with neighbours and with your building's reception, and wait until the end of the day, as carriers sometimes mark parcels early. If it still hasn't appeared after 48 hours, contact us and we'll open an investigation with the carrier.",
+    "category": "shipping",
+    "tags": ["lost-package", "not-received", "delivered"]
+  },
+  {
+    "id": 15,
+    "question": "Do you deliver to PO boxes?",
+    "answer": "Standard shipping can be delivered to PO boxes. Express shipping requires a street address because the carrier needs a signature.",
+    "category": "shipping",
+    "tags": ["po-box", "address", "mailbox"]
+  },
+  {
+    "id": 16,
+    "question": "Which carriers do you use?",
+    "answer": "We work with several national and international carriers and choose the fastest one for your address. The carrier's name and tracking link are in your shipping confirmation email.",
+    "category": "shipping",
+    "tags": ["carrier", "courier", "delivery-company"]
+  },
+  {
+    "id": 17,
+    "question": "Can I pick up my order in store?",
+    "answer": "Yes. Choose Click & Collect at checkout and select a store. We'll email you when your order is ready, usually within 24 hours. Bring your order number and a photo ID.",
+    "category": "shipping",
+    "tags": ["pickup", "click-and-collect", "store"]
+  },
+  {
+    "id": 18,
+    "question": "What is your return policy?",
+    "answer": "You can return most items within 30 days of delivery for a full refund, as long as they're unused and in their original packaging. Final-sale items, gift cards and personalised products can't be returned.",
+    "category": "returns",
+    "tags": ["return-policy", "30-days", "conditions"]
+  },
+  {
+    "id": 19,
+    "question": "How do I return an item?",
+    "answer": "Go to My Account > Orders, select the order and choose Return items. Pick the items and a reason, then print the prepaid label or show the QR code at a drop-off point. Guest customers can start a return with their order number and email.",
+    "category": "returns",
+    "tags": ["return", "how-to-return", "label"]
+  },
+  {
+    "id": 20,
+    "question": "Are returns free?",
+    "answer": "Returns are free for customers in the country of purchase using our prepaid label. International returns cost $7.99, which is deducted from your refund. Returns of faulty or wrong items are always free.",
+    "category": "returns",
+    "tags": ["return-cost", "free-returns", "fees"]
+  },
+  {
+    "id": 21,
+    "question": "When will I get my refund?",
+    "answer": "We process refunds within 3 business days of receiving your return. Your bank may then take 5 to 10 business days to show the money in your account. We email you as soon as the refund is issued.",
+    "category": "returns",
+    "tags": ["refund", "refund-time", "money-back"]
+  },
+  {
+    "id": 22,
+    "question": "Can I exchange an item for a different size or color?",
+    "answer": "Yes. Start a return and choose Exchange instead of Refund, then pick the new size or colour. We ship the replacement as soon as your return is scanned by the carrier, so you don't have to wait for it to reach us.",
+    "category": "returns",
+    "tags": ["exchange", "size", "color"]
+  },
+  {
+    "id": 23,
+    "question": "My item arrived damaged. What should I do?",
+    "answer": "Please contact us within 14 days of delivery with your order number and photos of the damage and the packaging. We'll send a free replacement or give you a full refund, whichever you prefer.",
+    "category": "returns",
+    "tags": ["damaged", "broken", "faulty"]
+  },
+  {
+    "id": 24,
+    "question": "Can I return a gift?",
+    "answer": "Yes. Use the order number from the gift receipt to start a return. The refund is issued as store credit to you, and the person who bought the gift isn't notified.",
+    "category": "returns",
+    "tags": ["gift", "gift-receipt", "store-credit"]
+  },
+  {
+    "id": 25,
+    "question": "Can I return sale items?",
+    "answer": "Items bought on sale can be returned within 30 days like any other item. Only items clearly marked as Final sale on the product page can't be returned or exchanged.",
+    "category": "returns",
+    "tags": ["sale", "final-sale", "discounted"]
+  },
+  {
+    "id": 26,
+    "question": "How do I check the status of my return?",
+    "answer": "Go to My Account > Returns to see each step: label created, in transit, received and refunded. We also email you when your return arrives and when the refund is issued.",
+    "category": "returns",
+    "tags": ["return-status", "tracking", "refund-status"]
+  },
+  {
+    "id": 27,
+    "question": "Which payment methods do you accept?",
+    "answer": "We accept Visa, Mastercard, American Express, PayPal, Apple Pay, Google Pay and our gift cards. Available methods are shown at checkout and may vary by country.",
+    "category": "payments",
+    "tags": ["payment-methods", "credit-card", "paypal"]
+  },
+  {
+    "id": 28,
+    "question": "Is it safe to use my credit card on your website?",
+    "answer": "Yes. Payments are processed by a certified payment provider over an encrypted connection, and we never store your full card number. Your bank may also ask you to confirm the payment with 3-D Secure.",
+    "category": "payments",
+    "tags": ["security", "card-safety", "encryption"]
+  },
+  {
+    "id": 29,
+    "question": "Why was my payment declined?",
+    "answer": "Payments are usually declined because of a typo in the card details, a billing address that doesn't match your bank's records, insufficient funds or a security check by your bank. Check the details and try again, or contact your bank. No money is taken for a declined payment.",
+    "category": "payments",
+    "tags": ["declined", "payment-failed", "card-error"]
+  },
+  {
+    "id": 30,
+    "question": "Can I pay in installments?",
+    "answer": "Yes, for orders over $100 you can choose Pay in 4 at checkout: you pay 25% today and the rest in 3 interest-free payments every two weeks, subject to approval.",
+    "category": "payments",
+    "tags": ["installments", "pay-later", "split-payment"]
+  },
+  {
+    "id": 31,
+    "question": "When is my card charged?",
+    "answer": "We authorise your card when you place the order and only charge it when the order ships. If an order ships in several packages, you may see one charge per package.",
+    "category": "payments",
+    "tags": ["charge", "billing", "authorization"]
+  },
+  {
+    "id": 32,
+    "question": "I was charged twice for my order. What happened?",
+    "answer": "What looks like a double charge is usually a temporary authorisation that your bank releases within 3 to 5 business days. If both charges are still there after that, contact us with your order number and we'll refund the duplicate.",
+    "category": "payments",
+    "tags": ["double-charge", "duplicate", "billing"]
+  },
+  {
+    "id": 33,
+    "question": "How do I get an invoice for my order?",
+    "answer": "Go to My Account > Orders, select the order and choose Download invoice. Invoices are available as PDF once the order has shipped. For business invoices, add your company name and tax ID at checkout.",
+    "category": "payments",
+    "tags": ["invoice", "receipt", "vat"]
+  },
+  {
+    "id": 34,
+    "question": "Which currencies can I pay in?",
+    "answer": "Prices are shown in your local currency in most countries, based on your shipping address. If your currency isn't supported, you pay in US dollars and your bank converts the amount.",
+    "category": "payments",
+    "tags": ["currency", "exchange-rate", "international"]
+  },
+  {
+    "id": 35,
+    "question": "How do I create an account?",
+    "answer": "Select Sign in at the top of the page, then Create account. Enter your name, email and a password. You can also create an account after a guest checkout from the confirmation page.",
+    "category": "account",
+    "tags": ["sign-up", "register", "new-account"]
+  },
+  {
+    "id": 36,
+    "question": "I forgot my password. How do I reset it?",
+    "answer": "On the sign-in page, select Forgot password and enter your email. We'll send you a reset link that's valid for 30 minutes. If the email doesn't arrive, check your spam folder.",
+    "category": "account",
+    "tags": ["password", "reset", "login"]
+  },
+  {
+    "id": 37,
+    "question": "How do I change my email address or personal details?",
+    "answer": "Sign in and go to My Account > Profile. You can update your name, email, phone number and saved addresses there. Changing your email requires you to confirm the new address.",
+    "category": "account",
+    "tags": ["profile", "update-email", "personal-details"]
+  },
+  {
+    "id": 38,
+    "question": "How do I delete my account?",
+    "answer": "Go to My Account > Privacy and select Delete account. Your account and personal data are deleted within 30 days, except data we must keep by law, such as invoices.",
+    "category": "account",
+    "tags": ["delete-account", "close-account", "remove"]
+  },
+  {
+    "id": 39,
+    "question": "Why can't I sign in to my account?",
+    "answer": "Check that you're using the email you registered with and that Caps Lock is off. After 5 failed attempts the account is locked for 15 minutes for your security. If you still can't sign in, reset your password.",
+    "category": "account",
+    "tags": ["login-problem", "locked", "sign-in"]
+  },
+  {
+    "id": 40,
+    "question": "How do I unsubscribe from marketing emails?",
+    "answer": "Select Unsubscribe at the bottom of any marketing email, or turn off email preferences in My Account > Notifications. You'll still receive emails about your orders.",
+    "category": "account",
+    "tags": ["unsubscribe", "newsletter", "emails"]
+  },
+  {
+    "id": 41,
+    "question": "Can I save items to buy later?",
+    "answer": "Yes. Select the heart icon on any product to add it to your wishlist. Your wishlist is saved to your account, and we can notify you when a saved item goes on sale.",
+    "category": "account",
+    "tags": ["wishlist", "save", "favorites"]
+  },
+  {
+    "id": 42,
+    "question": "How do I find the right size?",
+    "answer": "Each product page has a Size guide link with measurements in centimetres and inches. Customer reviews also tell you whether an item runs small or large. If you're between two sizes, we recommend the larger one.",
+    "category": "products",
+    "tags": ["size-guide", "fit", "measurements"]
+  },
+  {
+    "id": 43,
+    "question": "Will an out-of-stock item be restocked?",
+    "answer": "Most items are restocked within 2 to 4 weeks. Select Notify me on the product page and we'll email you as soon as your size is back.",
+    "category": "products",
+    "tags": ["out-of-stock", "restock", "availability"]
+  },
+  {
+    "id": 44,
+    "question": "Do your products come with a warranty?",
+    "answer": "All products have a 1-year warranty against manufacturing defects from the date of delivery. Electronics have a 2-year warranty. Normal wear and tear and accidental damage aren't covered.",
+    "category": "products",
+    "tags": ["warranty", "guarantee", "defect"]
+  },
+  {
+    "id": 45,
+    "question": "How should I care for my items?",
+    "answer": "Care instructions are on the label of each item and in the Details section of the product page. For most clothing, we recommend washing at 30°C, inside out, and avoiding the tumble dryer.",
+    "category": "products",
+    "tags": ["care", "washing", "maintenance"]
+  },
+  {
+    "id": 46,
+    "question": "Are your products sustainable?",
+    "answer": "More than half of our range uses certified organic or recycled materials, marked with a Conscious label on the product page. Our packaging is 100% recyclable and plastic-free.",
+    "category": "products",
+    "tags": ["sustainability", "eco-friendly", "recycled"]
+  },
+  {
+    "id": 47,
+    "question": "Is the color in the photo accurate?",
+    "answer": "We photograph products in natural light to show their true colour, but screens can display colours slightly differently. If the colour isn't what you expected, you can return or exchange the item within 30 days.",
+    "category": "products",
+    "tags": ["color", "photo", "appearance"]
+  },
+  {
+    "id": 48,
+    "question": "Can I buy a gift card?",
+    "answer": "Yes. Digital gift cards from $10 to $500 are sent by email, either immediately or on a date you choose. Gift cards are valid for 2 years and can be used online and in stores.",
+    "category": "products",
+    "tags": ["gift-card", "voucher", "present"]
+  },
+  {
+    "id": 49,
+    "question": "How do I use a discount code?",
+    "answer": "Enter your code in the Discount code field in your cart or at checkout and select Apply. The discount appears in the order summary before you pay. Only one code can be used per order.",
+    "category": "promotions",
+    "tags": ["discount-code", "coupon", "promo-code"]
+  },
+  {
+    "id": 50,
+    "question": "Why isn't my discount code working?",
+    "answer": "Check that the code hasn't expired, that it's typed exactly as shown, and that your cart meets any minimum spend. Some codes exclude sale items or gift cards, and only one code can be used per order.",
+    "category": "promotions",
+    "tags": ["invalid-code", "coupon-error", "promo"]
+  },
+  {
+    "id": 51,
+    "question": "Do you have a loyalty program?",
+    "answer": "Yes. Members earn 1 point for every dollar spent. Every 200 points becomes a $10 reward. Members also get early access to sales and a birthday gift. Joining is free with any account.",
+    "category": "promotions",
+    "tags": ["loyalty", "points", "rewards"]
+  },
+  {
+    "id": 52,
+    "question": "Do you offer a student discount?",
+    "answer": "Yes. Students get 10% off full-price items all year. Verify your student status once through our verification partner from the Student discount page to get your personal code.",
+    "category": "promotions",
+    "tags": ["student", "discount", "education"]
+  },
+  {
+    "id": 53,
+    "question": "Do you offer price matching or a price adjustment if an item goes on sale?",
+    "answer": "We don't match other retailers' prices. If an item you bought goes on sale on our site within 7 days of your order, contact us and we'll refund the difference.",
+    "category": "promotions",
+    "tags": ["price-match", "price-adjustment", "sale"]
+  },
+  {
+    "id": 54,
+    "question": "When are your sales?",
+    "answer": "Our main sales run in January, at the end of June and on Black Friday weekend, with smaller events in between. Sign up for our newsletter or loyalty program to hear about them first.",
+    "category": "promotions",
+    "tags": ["sales", "black-friday", "seasonal"]
+  },
+  {
+    "id": 55,
+    "question": "How do you use my personal data?",
+    "answer": "We use your data only to process orders, provide customer service and, if you agree, send you marketing. We never sell your personal data. Our Privacy Policy explains everything in detail.",
+    "category": "privacy",
+    "tags": ["personal-data", "gdpr", "privacy-policy"]
+  },
+  {
+    "id": 56,
+    "question": "How can I get a copy of the data you hold about me?",
+    "answer": "Go to My Account > Privacy and select Download my data. We'll email you a secure link to a file with your data within 30 days, usually much sooner.",
+    "category": "privacy",
+    "tags": ["data-request", "export", "gdpr"]
+  },
+  {
+    "id": 57,
+    "question": "Do you use cookies?",
+    "answer": "We use essential cookies to make the site work and, only with your consent, analytics and marketing cookies. You can change your choice at any time from the Cookie settings link at the bottom of every page.",
+    "category": "privacy",
+    "tags": ["cookies", "tracking", "consent"]
+  },
+  {
+    "id": 58,
+    "question": "I received a suspicious email that looks like it's from you. What should I do?",
+    "answer": "Don't click any links or share personal details. We'll never ask for your password or full card number by email. Forward the email to our support team so we can investigate, then delete it.",
+    "category": "privacy",
+    "tags": ["phishing", "scam", "fraud"]
+  },
+  {
+    "id": 59,
+    "question": "How do you protect my account?",
+    "answer": "Passwords are stored encrypted and we lock accounts after repeated failed sign-ins. For extra protection, turn on two-step verification in My Account > Security.",
+    "category": "privacy",
+    "tags": ["account-security", "two-factor", "protection"]
+  },
+  {
+    "id": 60,
+    "question": "How can I contact customer service?",
+    "answer": "You can chat with us here, use the contact form on our Help page, or call us Monday to Saturday from 8 am to 8 pm. We reply to messages within 24 hours.",
+    "category": "support",
+    "tags": ["contact", "customer-service", "phone"]
+  },
+  {
+    "id": 61,
+    "question": "What are your customer service opening hours?",
+    "answer": "Our team is available Monday to Saturday, 8 am to 8 pm, and Sunday from 10 am to 4 pm. This assistant is available 24/7 for common questions.",
+    "category": "support",
+    "tags": ["hours", "opening-times", "availability"]
+  },
+  {
+    "id": 62,
+    "question": "How do I make a complaint?",
+    "answer": "Use the contact form on our Help page and choose Complaint as the topic, adding your order number if you have one. A team lead will reply within 2 business days.",
+    "category": "support",
+    "tags": ["complaint", "feedback", "escalation"]
+  },
+  {
+    "id": 63,
+    "question": "Do you have physical stores?",
+    "answer": "Yes. Use the Store locator at the bottom of the page to find stores near you, with their addresses and opening hours. You can also return online orders in any store.",
+    "category": "support",
+    "tags": ["stores", "store-locator", "locations"]
+  },
+  {
+    "id": 64,
+    "question": "Do you offer corporate or bulk orders?",
+    "answer": "Yes, we offer special pricing for orders of 20 items or more and for corporate gifts. Contact our business team through the Corporate orders page with the items and quantities you need.",
+    "category": "support",
+    "tags": ["bulk", "corporate", "wholesale"]
+  }
+]

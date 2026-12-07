@@ -2,6 +2,7 @@
 
 import json
 from functools import lru_cache
+from pathlib import Path
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, field_validator, model_validator
@@ -40,6 +41,13 @@ class Settings(BaseSettings):
 
     rate_limit_default: str = Field(default="60/minute", min_length=3, max_length=64)
     rate_limit_storage_uri: str = "memory://"
+
+    # ---- Knowledge base & NLP
+    faq_seed_path: Path = Path("data/faqs.json")
+    spacy_model: str = Field(
+        default="en_core_web_sm", pattern=r"^[a-z]{2}_core_(web|news)_(sm|md|lg)$"
+    )
+    nlp_max_input_chars: int = Field(default=1000, ge=50, le=10_000)
 
     @field_validator("cors_origins", mode="before")
     @classmethod

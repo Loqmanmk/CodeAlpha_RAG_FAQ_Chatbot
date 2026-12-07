@@ -4,10 +4,12 @@ version = "0.1.0"
 description = "Smart FAQ Assistant API: hybrid semantic search with an optional RAG layer."
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "en-core-web-sm",
     "fastapi==0.165.2",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "slowapi==0.1.10",
+    "spacy==3.8.18",
     "structlog==26.1.0",
     "uvicorn[standard]==0.55.0",
 ]
@@ -27,6 +29,9 @@ dev = [
 [tool.uv]
 # An application, not a library: dependencies only, no wheel build.
 package = false
+
+[tool.uv.sources]
+en-core-web-sm = { url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" }
 
 # ---------------------------------------------------------------- ruff
 [tool.ruff]
@@ -88,3 +93,11 @@ filterwarnings = [
 [tool.coverage.run]
 branch = true
 source = ["app"]
+
+[tool.coverage.report]
+# Protocol stubs, type-only imports and script entry points are not runtime logic.
+exclude_also = [
+    "^\\s*\\.\\.\\.$",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+]

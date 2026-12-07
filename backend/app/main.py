@@ -5,7 +5,9 @@ lifespan and shared through ``app.state`` (Singleton through lifespan), so
 each request reuses them instead of reloading models.
 """
 
-from collections.abc import AsyncIterator
+import asyncio
+import time
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -24,8 +26,19 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.rate_limit import build_limiter, rate_limit_exceeded_handler
+from app.domain.interfaces import FaqSource
+from app.domain.models import Faq
+from app.nlp.factory import build_preprocessor
+from app.nlp.pipeline import PreprocessingPipeline
+from app.persistence.json_source import JsonFaqSource
 
 logger = get_logger(__name__)
+
+
+def _load_resources(settings: Settings) -> tuple[Sequence[Faq], PreprocessingPipeline]:
+    """Blocking startup work: validate the dataset and load the spaCy model."""
+    source: FaqSource = JsonFaqSource(settings.faq_seed_path)
+    return source.load(), build_preprocessor(settings)
 
 
 @asynccontextmanager
@@ -33,6 +46,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Load shared resources at startup and release them at shutdown."""
     settings: Settings = app.state.settings
     logger.info("startup", environment=settings.environment, version=settings.version)
+    started = time.perf_counter()
+    # Model loading is CPU/disk bound: keep it off the event loop.
+    faqs, preprocessor = await asyncio.to_thread(_load_resources, settings)
+    app.state.faqs = faqs
+    app.state.preprocessor = preprocessor
+    logger.info(
+        "resources_loaded",
+        faq_count=len(faqs),
+        spacy_model=settings.spacy_model,
+        load_ms=round((time.perf_counter() - started) * 1000, 1),
+    )
     app.state.ready = True
     yield
     app.state.ready = False
