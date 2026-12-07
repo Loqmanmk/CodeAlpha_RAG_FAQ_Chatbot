@@ -10,7 +10,20 @@ API = "/api/v1"
 def test_health_reports_ok(client: TestClient) -> None:
     response = client.get(f"{API}/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.1.0", "environment": "test"}
+    assert response.json() == {
+        "status": "ok",
+        "version": "0.1.0",
+        "environment": "test",
+        "index_size": 64,
+        "mode": "extractive",
+    }
+
+
+def test_health_works_before_startup(app: FastAPI) -> None:
+    # Liveness must answer even while models are still loading.
+    body = TestClient(app).get(f"{API}/health").json()
+    assert body["status"] == "ok"
+    assert body["index_size"] == 0
 
 
 def test_ready_after_startup(client: TestClient) -> None:

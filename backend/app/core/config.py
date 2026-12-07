@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     )
     nlp_max_input_chars: int = Field(default=1000, ge=50, le=10_000)
 
+    # ---- Retrieval
+    retrieval_top_k: int = Field(default=3, ge=1, le=10)
+    tfidf_ngram_max: int = Field(default=2, ge=1, le=3)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_origins(cls, value: object) -> object:

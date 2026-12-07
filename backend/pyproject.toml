@@ -6,8 +6,10 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "en-core-web-sm",
     "fastapi==0.165.2",
+    "numpy==2.5.5",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "scikit-learn==1.9.1",
     "slowapi==0.1.10",
     "spacy==3.8.18",
     "structlog==26.1.0",
@@ -66,10 +68,10 @@ strict = true
 files = ["app"]
 plugins = ["pydantic.mypy"]
 # slowapi ships without type hints; allow calling it without weakening strict mode elsewhere.
-untyped_calls_exclude = ["slowapi"]
+untyped_calls_exclude = ["slowapi", "sklearn"]
 
 [[tool.mypy.overrides]]
-module = ["slowapi.*"]
+module = ["slowapi.*", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]

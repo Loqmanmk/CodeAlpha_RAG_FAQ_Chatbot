@@ -7,7 +7,7 @@ each request reuses them instead of reloading models.
 
 import asyncio
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -17,6 +17,7 @@ from slowapi.middleware import SlowAPIASGIMiddleware
 
 from app.api.v1 import health
 from app.api.v1.router import api_router
+from app.container import build_resources
 from app.core.config import Settings, get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -26,19 +27,8 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.rate_limit import build_limiter, rate_limit_exceeded_handler
-from app.domain.interfaces import FaqSource
-from app.domain.models import Faq
-from app.nlp.factory import build_preprocessor
-from app.nlp.pipeline import PreprocessingPipeline
-from app.persistence.json_source import JsonFaqSource
 
 logger = get_logger(__name__)
-
-
-def _load_resources(settings: Settings) -> tuple[Sequence[Faq], PreprocessingPipeline]:
-    """Blocking startup work: validate the dataset and load the spaCy model."""
-    source: FaqSource = JsonFaqSource(settings.faq_seed_path)
-    return source.load(), build_preprocessor(settings)
 
 
 @asynccontextmanager
@@ -47,13 +37,19 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings: Settings = app.state.settings
     logger.info("startup", environment=settings.environment, version=settings.version)
     started = time.perf_counter()
-    # Model loading is CPU/disk bound: keep it off the event loop.
-    faqs, preprocessor = await asyncio.to_thread(_load_resources, settings)
-    app.state.faqs = faqs
-    app.state.preprocessor = preprocessor
+    # Model loading and indexing are CPU/disk bound: keep them off the event loop.
+    resources = await asyncio.to_thread(build_resources, settings)
+    app.state.faqs = resources.faqs
+    app.state.preprocessor = resources.preprocessor
+    app.state.retriever = resources.retriever
+    app.state.generator = resources.generator
+    app.state.chat_service = resources.chat_service
     logger.info(
         "resources_loaded",
-        faq_count=len(faqs),
+        faq_count=len(resources.faqs),
+        index_size=resources.retriever.size,
+        retriever=resources.retriever.name,
+        mode=resources.generator.mode,
         spacy_model=settings.spacy_model,
         load_ms=round((time.perf_counter() - started) * 1000, 1),
     )

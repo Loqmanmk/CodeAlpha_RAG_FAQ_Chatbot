@@ -55,6 +55,21 @@ normalize          | ['not', 'happy', 'parcel', 'not', 'arrive', '10', 'day']
 
 Negations and question words are kept on purpose (see [ADR 3](docs/adr/0003-keep-negations-and-question-words.md)).
 
+## API (`/api/v1`)
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/chat` | `{ "message": "...", "session_id"?: "..." }` → answer, confidence, sources, suggestions, `is_fallback`, mode |
+| GET | `/health` | Liveness, index size and active answer mode |
+| GET | `/ready` | Ready once the dataset, spaCy model and index are loaded |
+
+Errors always use one shape: `{ "error": { "code": "...", "message": "..." } }`. Interactive docs: http://localhost:8001/docs
+
+```bash
+curl -X POST http://localhost:8001/api/v1/chat -H "Content-Type: application/json" \
+     -d '{"message": "How long does delivery take?"}'
+```
+
 ## Dataset
 
 `backend/data/faqs.json` holds 64 FAQs for a fictional online store, in 9 categories (orders, shipping, returns, payments, account, products, promotions, privacy, support). It is validated at startup; the API refuses to start if it is invalid.

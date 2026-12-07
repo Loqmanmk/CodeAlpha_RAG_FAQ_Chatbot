@@ -1,7 +1,7 @@
 """Core entities shared by every layer."""
 
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
@@ -51,3 +51,42 @@ class Faq(BaseModel):
     answer: str = Field(min_length=5, max_length=ANSWER_MAX_LENGTH)
     category: FaqCategory
     tags: tuple[Tag, ...] = Field(default=(), max_length=TAGS_MAX_COUNT)
+
+
+AnswerMode = Literal["extractive", "rag"]
+
+
+class RetrievedFaq(BaseModel):
+    """One candidate FAQ with its similarity to the query.
+
+    Every retriever honours the same contract (Liskov): ``score`` is in
+    [0, 1], higher is better, and lists come sorted best-first.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    faq: Faq
+    score: float = Field(ge=0.0, le=1.0)
+    retriever: str
+
+
+class GeneratedAnswer(BaseModel):
+    """The text shown to the user and how it was produced."""
+
+    model_config = ConfigDict(frozen=True)
+
+    text: str
+    mode: AnswerMode
+
+
+class ChatResponse(BaseModel):
+    """Everything the chat UI needs to render one bot reply."""
+
+    model_config = ConfigDict(frozen=True)
+
+    answer: str
+    confidence: float = Field(ge=0.0, le=1.0)
+    sources: tuple[RetrievedFaq, ...]
+    suggestions: tuple[str, ...]
+    is_fallback: bool
+    mode: AnswerMode
