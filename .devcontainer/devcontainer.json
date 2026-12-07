@@ -1,0 +1,17 @@
+{
+  "name": "FAQ Assistant (backend)",
+  "dockerComposeFile": ["../docker-compose.yml"],
+  "service": "backend",
+  "runServices": ["backend", "frontend"],
+  "workspaceFolder": "/app",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "app",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python"
+      },
+      "extensions": ["charliermarsh.ruff", "ms-python.python", "ms-python.mypy-type-checker"]
+    }
+  }
+}

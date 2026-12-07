@@ -1,0 +1,24 @@
+# Every hook delegates to Docker, so no local Python/Node toolchain is needed.
+# Without pre-commit installed, run the same gate with `make check`
+# (or `.\tasks.ps1 check` on Windows).
+repos:
+  - repo: local
+    hooks:
+      - id: backend-lint
+        name: backend lint (ruff + black)
+        entry: docker compose run --rm --no-deps -T backend sh -c "uv run --frozen ruff check . && uv run --frozen black --check ."
+        language: system
+        files: ^backend/
+        pass_filenames: false
+      - id: backend-types
+        name: backend types (mypy --strict)
+        entry: docker compose run --rm --no-deps -T backend uv run --frozen mypy
+        language: system
+        files: ^backend/
+        pass_filenames: false
+      - id: frontend-lint
+        name: frontend lint (eslint + prettier + tsc)
+        entry: docker compose run --rm --no-deps -T frontend sh -c "pnpm install --frozen-lockfile && pnpm lint && pnpm format:check && pnpm typecheck"
+        language: system
+        files: ^frontend/
+        pass_filenames: false

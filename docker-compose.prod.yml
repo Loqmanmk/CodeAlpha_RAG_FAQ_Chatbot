@@ -1,0 +1,49 @@
+# Production-like stack: immutable images, non-root users, no dev tools.
+# Nginx serves the built SPA and proxies /api to the backend, which is not
+# published to the host. Open http://localhost:8080
+
+name: faq-assistant-prod
+
+services:
+  backend:
+    build:
+      context: ./backend
+      target: prod
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      APP_ENVIRONMENT: production
+      # Only Nginx can reach the backend (it is not published), so trust its X-Forwarded-For.
+      FORWARDED_ALLOW_IPS: "*"
+    expose:
+      - "8000"
+    volumes:
+      - model_cache:/models
+      - backend_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      target: prod
+    ports:
+      - "127.0.0.1:${PROD_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  model_cache:
+  backend_data:

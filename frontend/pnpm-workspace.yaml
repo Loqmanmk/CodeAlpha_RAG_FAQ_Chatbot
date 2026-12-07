@@ -1,0 +1,3 @@
+# Single-package workspace: used only for pnpm settings.
+saveExact: true
+engineStrict: true
