@@ -104,6 +104,17 @@ A lower threshold (0.30) answers more directly (84.1%) but gives wrong answers 1
 
 **Limits, honestly:** 44 questions written by one person, and the same set was used to choose α and the threshold, so these numbers are optimistic. Lexical matching adds no measurable gain here because the questions are deliberately paraphrased; it helps most when users reuse the FAQ's exact words. A larger, independent test set (e.g. real user logs) is the next step to confirm the tuning.
 
+## Chat UI
+
+React 19 + TypeScript (strict) + Tailwind CSS v4, in `frontend/src/`:
+
+- **Design system first:** every colour, type size, radius, shadow and animation is a token (`styles/tokens.css`, `styles/index.css`). One teal accent, Geist + Geist Mono (self-hosted).
+- **Every state designed:** welcome with starter questions, typing indicator ("still looking…" after 5 s), sourced answer with a confidence meter, "Did you mean…?" chips, friendly errors with **Try again**, rate-limit cooldown, offline banner, 404.
+- **Accessible (WCAG 2.2 AA):** all text/background pairs measured ≥ 4.5:1 in both themes (lowest 5.4:1), visible focus rings, full keyboard use (Enter sends, Shift+Enter adds a line), conversation announced through an `aria-live` log, confidence written in words (not colour alone), `prefers-reduced-motion` respected.
+- **Light / dark** follows the OS and can be toggled; the choice is remembered without a flash on reload.
+- **Robust client:** input validated with Zod before sending, server replies validated against the contract (a malformed reply becomes a friendly error, never broken UI), 15 s timeout, a new chat cancels any request in flight.
+- Business logic lives in the `useChat` hook; components only render.
+
 ## API (`/api/v1`)
 
 | Method | Path | Description |

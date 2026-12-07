@@ -32,8 +32,19 @@ export default defineConfig([
     },
   },
   {
+    // Test helpers mix render utilities and fixtures; fast refresh is irrelevant there.
+    files: ["src/test/**", "**/*.test.{ts,tsx}"],
+    rules: { "react-refresh/only-export-components": "off" },
+  },
+  {
     files: ["eslint.config.js"],
     extends: [js.configs.recommended],
     languageOptions: { globals: globals.node },
+  },
+  {
+    // Plain scripts served as-is (run before the app bundle).
+    files: ["public/**/*.js"],
+    extends: [js.configs.recommended],
+    languageOptions: { globals: globals.browser, sourceType: "script" },
   },
 ]);

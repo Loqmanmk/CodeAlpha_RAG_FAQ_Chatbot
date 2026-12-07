@@ -1,0 +1,50 @@
+import { z } from "zod";
+
+/** Mirrors the backend limits so invalid input is caught before any request. */
+export const MESSAGE_MAX_CHARS = 500;
+
+export const FAQ_CATEGORIES = [
+  "orders",
+  "shipping",
+  "returns",
+  "payments",
+  "account",
+  "products",
+  "promotions",
+  "privacy",
+  "support",
+] as const;
+
+export const chatRequestSchema = z.object({
+  message: z.string().trim().min(1).max(MESSAGE_MAX_CHARS),
+  session_id: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{8,64}$/)
+    .optional(),
+});
+
+export const sourceSchema = z.object({
+  id: z.number().int().positive(),
+  question: z.string(),
+  category: z.enum(FAQ_CATEGORIES),
+  score: z.number().min(0).max(1),
+  retriever: z.string(),
+});
+
+export const chatResponseSchema = z.object({
+  answer: z.string(),
+  confidence: z.number().min(0).max(1),
+  sources: z.array(sourceSchema),
+  suggestions: z.array(z.string()),
+  is_fallback: z.boolean(),
+  mode: z.enum(["extractive", "rag"]),
+});
+
+export const errorResponseSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+export type ChatResponse = z.infer<typeof chatResponseSchema>;
+export type Source = z.infer<typeof sourceSchema>;
+export type FaqCategory = (typeof FAQ_CATEGORIES)[number];

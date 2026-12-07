@@ -1,0 +1,80 @@
+import type { ChatResponse } from "../../../api/schemas.ts";
+import { Button } from "../../../components/ui/Button.tsx";
+import { CopyIcon, DocumentIcon } from "../../../components/ui/icons.tsx";
+import { useToast } from "../../../components/ui/useToast.ts";
+import { CATEGORY_LABELS } from "../content.ts";
+import { BotAvatar } from "./BotAvatar.tsx";
+import { ConfidenceMeter } from "./ConfidenceMeter.tsx";
+import { SuggestionChips } from "./SuggestionChips.tsx";
+
+interface BotAnswerProps {
+  response: ChatResponse;
+  onAsk: (question: string) => void;
+  busy: boolean;
+}
+
+/** One assistant reply: a sourced answer, or a "did you mean" fallback. */
+export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
+  const toast = useToast();
+  const [best, ...related] = response.sources;
+
+  const copy = () => {
+    navigator.clipboard.writeText(response.answer).then(
+      () => {
+        toast.show("Answer copied");
+      },
+      () => {
+        toast.show("Couldn't copy the answer");
+      },
+    );
+  };
+
+  return (
+    <div className="flex animate-enter items-start gap-3">
+      <BotAvatar />
+      <article
+        aria-label="Assistant"
+        className="min-w-0 max-w-[90%] space-y-3 rounded-bubble rounded-tl-sm border border-border bg-surface-raised px-4 py-3 shadow-raised sm:max-w-[85%]"
+      >
+        <p className="whitespace-pre-line text-body text-fg">{response.answer}</p>
+
+        {response.is_fallback ? (
+          <SuggestionChips
+            label="Suggested questions"
+            questions={response.suggestions}
+            onAsk={onAsk}
+            disabled={busy}
+          />
+        ) : (
+          best && (
+            <>
+              <footer className="flex items-start justify-between gap-3 border-t border-border pt-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="flex items-center gap-1.5 text-small text-fg">
+                    <DocumentIcon className="size-4 shrink-0 text-fg-muted" />
+                    <span className="sr-only">Source:</span>
+                    <span className="truncate">{best.question}</span>
+                  </p>
+                  <p className="flex flex-wrap items-center gap-x-2 text-caption text-fg-muted">
+                    <span>{CATEGORY_LABELS[best.category]}</span>
+                    <span aria-hidden="true">·</span>
+                    <ConfidenceMeter score={response.confidence} />
+                  </p>
+                </div>
+                <Button variant="ghost" size="icon" onClick={copy} aria-label="Copy answer">
+                  <CopyIcon className="size-4" />
+                </Button>
+              </footer>
+              <SuggestionChips
+                label="Related questions"
+                questions={related.map((source) => source.question)}
+                onAsk={onAsk}
+                disabled={busy}
+              />
+            </>
+          )
+        )}
+      </article>
+    </div>
+  );
+}

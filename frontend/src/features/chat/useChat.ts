@@ -1,0 +1,90 @@
+import { useMutation } from "@tanstack/react-query";
+import { useCallback, useRef, useState } from "react";
+
+import { sendChatMessage } from "../../api/client.ts";
+import { ApiError } from "../../api/errors.ts";
+import type { ChatResponse } from "../../api/schemas.ts";
+
+export type ChatMessage =
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; kind: "answer"; question: string; response: ChatResponse }
+  | { id: string; role: "assistant"; kind: "error"; question: string; error: ApiError };
+
+interface AskVariables {
+  question: string;
+  sessionId: string;
+  signal: AbortSignal;
+}
+
+const newId = () => crypto.randomUUID();
+
+/**
+ * Conversation state and actions for the chat screen.
+ *
+ * Components stay presentational: they render ``messages`` and call
+ * ``send`` / ``retry`` / ``reset``. A new chat aborts any request in flight,
+ * so a late answer can never land in the fresh conversation.
+ */
+export function useChat() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessionId, setSessionId] = useState(newId);
+  const inFlight = useRef<AbortController | null>(null);
+
+  const mutation = useMutation({
+    mutationFn: ({ question, sessionId: session, signal }: AskVariables) =>
+      sendChatMessage({ message: question, session_id: session }, { signal }),
+  });
+  const { mutateAsync, reset: resetMutation, isPending } = mutation;
+
+  const ask = useCallback(
+    async (question: string) => {
+      const controller = new AbortController();
+      inFlight.current = controller;
+      try {
+        const response = await mutateAsync({ question, sessionId, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setMessages((current) => [
+          ...current,
+          { id: newId(), role: "assistant", kind: "answer", question, response },
+        ]);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const apiError = error instanceof ApiError ? error : new ApiError("unexpected");
+        setMessages((current) => [
+          ...current,
+          { id: newId(), role: "assistant", kind: "error", question, error: apiError },
+        ]);
+      }
+    },
+    [mutateAsync, sessionId],
+  );
+
+  const send = useCallback(
+    (text: string) => {
+      const question = text.trim();
+      if (!question || isPending) return;
+      setMessages((current) => [...current, { id: newId(), role: "user", text: question }]);
+      void ask(question);
+    },
+    [ask, isPending],
+  );
+
+  const retry = useCallback(
+    (errorMessageId: string) => {
+      const failed = messages.find((m) => m.id === errorMessageId);
+      if (failed?.role !== "assistant" || failed.kind !== "error" || isPending) return;
+      setMessages((current) => current.filter((m) => m.id !== errorMessageId));
+      void ask(failed.question);
+    },
+    [ask, isPending, messages],
+  );
+
+  const reset = useCallback(() => {
+    inFlight.current?.abort();
+    resetMutation();
+    setMessages([]);
+    setSessionId(newId());
+  }, [resetMutation]);
+
+  return { messages, isSending: isPending, send, retry, reset };
+}

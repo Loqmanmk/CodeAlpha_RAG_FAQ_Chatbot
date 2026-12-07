@@ -1,8 +1,13 @@
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
+import "./styles/index.css";
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router";
 
 import { App } from "./App.tsx";
-import "./styles/index.css";
+import { AppProviders } from "./app/providers.tsx";
 
 const container = document.getElementById("root");
 if (!container) {
@@ -11,6 +16,10 @@ if (!container) {
 
 createRoot(container).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <AppProviders>
+        <App />
+      </AppProviders>
+    </BrowserRouter>
   </StrictMode>,
 );
