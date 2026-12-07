@@ -11,6 +11,7 @@ from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 Environment = Literal["development", "test", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 RetrieverKind = Literal["tfidf", "embedding", "hybrid"]
+EmbeddingDocument = Literal["question", "question_and_tags", "question_and_answer"]
 # Allow-list: any other model would need re-tuning of thresholds and a new eval run.
 EmbeddingModel = Literal[
     "sentence-transformers/all-MiniLM-L6-v2",
@@ -61,16 +62,20 @@ class Settings(BaseSettings):
     retrieval_top_k: int = Field(default=3, ge=1, le=10)
     tfidf_ngram_max: int = Field(default=2, ge=1, le=3)
     embedding_model: EmbeddingModel = "sentence-transformers/all-MiniLM-L6-v2"
-    # final = alpha * semantic + (1 - alpha) * lexical
-    hybrid_alpha: float = Field(default=0.7, ge=0.0, le=1.0)
+    # What text represents each FAQ in embedding space. Measured with `python -m app.eval`:
+    # question+tags beat question alone (Top-1 84.1% vs 77.3%) and question+answer (79.5%).
+    embedding_document: EmbeddingDocument = "question_and_tags"
+    # final = alpha * semantic + (1 - alpha) * lexical. 0.9 had the best MRR in the sweep.
+    hybrid_alpha: float = Field(default=0.9, ge=0.0, le=1.0)
     # Candidates each child returns before fusion (larger = more exact, slower).
     hybrid_candidate_k: int = Field(default=20, ge=1, le=200)
 
     # ---- Answer policy
     # Below this confidence the bot does not answer and offers suggestions instead.
-    # 0.40 separates correct paraphrases (>= 0.35) from off-topic questions (<= 0.31)
-    # for the default hybrid retriever; re-tune with `python -m app.eval` if alpha changes.
-    confidence_threshold: float = Field(default=0.4, ge=0.0, le=1.0)
+    # 0.45 (from the eval policy sweep): 9% wrong answers, every deferred question still
+    # gets the right FAQ as a chip, and 100% of off-topic questions are declined.
+    # Re-tune with `python -m app.eval` whenever the retriever settings change.
+    confidence_threshold: float = Field(default=0.45, ge=0.0, le=1.0)
     suggestion_count: int = Field(default=3, ge=0, le=5)
     # Suggestions weaker than this are noise ("do you sell pizza?") and are hidden.
     suggestion_min_score: float = Field(default=0.2, ge=0.0, le=1.0)

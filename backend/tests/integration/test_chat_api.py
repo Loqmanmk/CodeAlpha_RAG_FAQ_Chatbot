@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.v1.schemas import MESSAGE_MAX_CHARS
+from app.core.config import Settings
 from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 
 URL = "/api/v1/chat"
@@ -55,14 +56,14 @@ def test_off_topic_question_is_not_answered(client: TestClient) -> None:
     assert body["answer"] == NO_MATCH_ANSWER
 
 
-def test_low_confidence_returns_suggestion_chips(client: TestClient) -> None:
+def test_low_confidence_returns_suggestion_chips(client: TestClient, settings: Settings) -> None:
     body = ask(client, "do you sell pizza")
     assert body["is_fallback"] is True
     assert body["answer"] == LOW_CONFIDENCE_ANSWER
     suggestions = body["suggestions"]
     assert isinstance(suggestions, list)
     assert 1 <= len(suggestions) <= 3
-    assert 0 < float(body["confidence"]) < 0.4  # type: ignore[arg-type]
+    assert 0 < float(body["confidence"]) < settings.confidence_threshold  # type: ignore[arg-type]
 
 
 def test_repeated_question_is_cached(client: TestClient, app: FastAPI) -> None:

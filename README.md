@@ -2,7 +2,7 @@
 
 Ask a question in plain language and get the best matching answer from an FAQ, with its source and a confidence score. Hybrid semantic + lexical search, with an optional RAG layer on top. Works fully without any paid LLM key.
 
-> 🚧 Work in progress. The full documentation (architecture, NLP pipeline, evaluation results, design patterns) is added as the project is built.
+> 🚧 Work in progress. The full documentation (architecture, design patterns, deployment) is added as the project is built.
 
 ## Requirements
 
@@ -35,6 +35,7 @@ Host ports are set in `.env` (`BACKEND_PORT`, `FRONTEND_PORT`, `PROD_PORT`) and 
 | `make add-py pkg=x` | `.\tasks.ps1 add-py -Pkg x` | Add a backend dependency (updates `uv.lock`) |
 | `make add-js pkg=x` | `.\tasks.ps1 add-js -Pkg x` | Add a frontend dependency (updates `pnpm-lock.yaml`) |
 | `make nlp text="..."` | `.\tasks.ps1 nlp -Text "..."` | Show what each NLP preprocessing step does to a sentence |
+| `make eval` | `.\tasks.ps1 eval` | Measure retrieval quality and the answer policy |
 | `make prod-up` | `.\tasks.ps1 prod-up` | Production-like stack on http://localhost:8080 |
 
 ## NLP preprocessing pipeline (spaCy)
@@ -62,10 +63,46 @@ Three interchangeable strategies (`APP_RETRIEVER`):
 | Strategy | How it matches | Good at |
 |---|---|---|
 | `tfidf` | spaCy-preprocessed words and two-word phrases, cosine similarity | Exact wording |
-| `embedding` | `all-MiniLM-L6-v2` sentence embeddings in a FAISS index, cosine similarity | Paraphrases |
-| `hybrid` (default) | `0.7 × semantic + 0.3 × lexical` | Both |
+| `embedding` | `all-MiniLM-L6-v2` embeddings of each question + its tags, in a FAISS index, cosine similarity | Paraphrases |
+| `hybrid` (default) | `0.9 × semantic + 0.1 × lexical` | Both |
 
-If the best score is below `APP_CONFIDENCE_THRESHOLD`, the assistant doesn't guess: it replies "Did you mean…?" with up to 3 suggested questions. See [ADR 4](docs/adr/0004-hybrid-retrieval-as-strategy-and-composite.md).
+If the best score is below `APP_CONFIDENCE_THRESHOLD` (0.45), the assistant doesn't guess: it replies "Did you mean…?" with up to 3 suggested questions. See [ADR 4](docs/adr/0004-hybrid-retrieval-as-strategy-and-composite.md).
+
+## Evaluation
+
+`make eval` (`python -m app.eval`) runs **44 paraphrased questions**, written without reusing the FAQ wording and covering all 9 categories, plus **10 off-topic questions**, against the 64 FAQs ([test set](backend/app/eval/test_questions.json)).
+
+### Retrieval quality
+
+| Retriever | Top-1 | Top-3 | MRR |
+|---|---|---|---|
+| Lexical (TF-IDF) | 36.4% | 45.5% | 0.438 |
+| Semantic (MiniLM) | 84.1% | 100.0% | 0.920 |
+| **Hybrid (α = 0.9, default)** | **84.1%** | **100.0%** | **0.920** |
+
+Hybrid retrieval is **2.3× more accurate than lexical-only** at Top-1, and the right FAQ is always in its top 3.
+
+### What the evaluation changed
+
+| Decision | Measured | Result |
+|---|---|---|
+| Text embedded for each FAQ | question alone / **question + tags** / question + answer | Top-1 77.3% / **84.1%** / 79.5% (semantic). Tags add words users say ("paypal") that questions don't. |
+| Hybrid weight α | sweep 0.0 → 1.0 | Accuracy rises with α; **0.9** ties pure semantic and keeps a small lexical share for exact keywords (codes, product names). |
+| Confidence threshold | sweep 0.30 → 0.60 | **0.45**, see below. |
+
+### Answer policy at the chosen threshold (0.45)
+
+| Outcome | Share |
+|---|---|
+| Answered with the right FAQ | 68.2% |
+| Not answered, right FAQ offered as a "Did you mean…?" chip | 22.7% |
+| **Right answer reached directly or in one click** | **90.9%** |
+| Answered with a wrong FAQ | 9.1% |
+| Off-topic questions correctly declined | 100% |
+
+A lower threshold (0.30) answers more directly (84.1%) but gives wrong answers 15.9% of the time and answers 20% of off-topic questions. A higher one (0.50) cuts wrong answers to 2.3%, but half of all users would have to click a chip.
+
+**Limits, honestly:** 44 questions written by one person, and the same set was used to choose α and the threshold, so these numbers are optimistic. Lexical matching adds no measurable gain here because the questions are deliberately paraphrased; it helps most when users reuse the FAQ's exact words. A larger, independent test set (e.g. real user logs) is the next step to confirm the tuning.
 
 ## API (`/api/v1`)
 

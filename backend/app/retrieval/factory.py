@@ -10,7 +10,7 @@ from typing import assert_never
 from app.core.config import Settings
 from app.domain.interfaces import IndexedRetriever, TextPreprocessor
 from app.domain.models import Faq
-from app.retrieval.embedding import EmbeddingRetriever
+from app.retrieval.embedding import DOCUMENT_BUILDERS, EmbeddingRetriever
 from app.retrieval.encoder import SentenceTransformerEncoder, load_sentence_model
 from app.retrieval.hybrid import HybridRetriever, WeightedRetriever
 from app.retrieval.tfidf import TfidfRetriever
@@ -24,7 +24,11 @@ def build_tfidf(settings: Settings, preprocessor: TextPreprocessor) -> TfidfRetr
 def build_embedding(settings: Settings) -> EmbeddingRetriever:
     """Semantic retriever (not yet indexed). Loads the embedding model."""
     encoder = SentenceTransformerEncoder(load_sentence_model(settings.embedding_model))
-    return EmbeddingRetriever(encoder, max_query_chars=settings.nlp_max_input_chars)
+    return EmbeddingRetriever(
+        encoder,
+        max_query_chars=settings.nlp_max_input_chars,
+        document=DOCUMENT_BUILDERS[settings.embedding_document],
+    )
 
 
 def build_retriever(

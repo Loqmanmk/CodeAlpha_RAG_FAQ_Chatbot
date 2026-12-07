@@ -19,7 +19,7 @@ We also need to decide when *not* to answer: a confident wrong answer is worse t
 - A **factory** picks `tfidf`, `embedding` or `hybrid` from `APP_RETRIEVER`. `ChatService` never knows which one it uses.
 - Embeddings are stored in a flat **FAISS** inner-product index over L2-normalized vectors (exact cosine).
 - `ChatService` applies an `AnswerPolicy`: below `confidence_threshold` it returns a fallback with up to 3 suggestions, hiding suggestions under `suggestion_min_score`.
-- Defaults (`alpha = 0.7`, `threshold = 0.4`) come from a first calibration on hand-picked questions. Phase 5 (evaluation script) measures and re-tunes them.
+- Defaults were first set by hand (`alpha = 0.7`, `threshold = 0.4`), then re-tuned with the evaluation script (`python -m app.eval`): FAQs are embedded as question + tags, `alpha = 0.9`, `threshold = 0.45`. The measurements are in the README.
 
 ## Consequences
 

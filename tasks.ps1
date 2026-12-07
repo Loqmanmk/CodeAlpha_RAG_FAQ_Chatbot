@@ -57,6 +57,7 @@ $tasks = [ordered]@{
         Invoke-Frontend "$FeInstall && pnpm audit --prod"
     }
     "nlp"            = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.nlp", $Text) }
+    "eval"           = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.eval") }
     "lock"           = { Invoke-Backend "uv lock"; Invoke-Frontend "pnpm install" }
     "add-py"         = { Assert-Pkg; Invoke-Backend "uv add $Pkg" }
     "add-py-dev"     = { Assert-Pkg; Invoke-Backend "uv add --dev $Pkg" }

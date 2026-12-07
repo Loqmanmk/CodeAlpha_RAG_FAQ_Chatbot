@@ -1,6 +1,6 @@
 """Semantic retrieval: sentence embeddings compared with cosine similarity."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -9,6 +9,29 @@ from app.domain.interfaces import TextEncoder
 from app.domain.models import Faq, RetrievedFaq, faq_fingerprint
 from app.retrieval.faiss_index import FaissVectorIndex
 from app.retrieval.ranking import top_k
+
+
+def question_only(faq: Faq) -> str:
+    """Embed the question alone: users ask questions, so question-to-question is closest."""
+    return faq.question
+
+
+def question_and_tags(faq: Faq) -> str:
+    """Question plus curated keywords (e.g. "paypal"), which the question may not mention."""
+    tags = ", ".join(tag.replace("-", " ") for tag in faq.tags)
+    return f"{faq.question} ({tags})" if tags else faq.question
+
+
+def question_and_answer(faq: Faq) -> str:
+    """Question plus answer: more context, but long answers can blur the topic."""
+    return f"{faq.question} {faq.answer}"
+
+
+DOCUMENT_BUILDERS: dict[str, Callable[[Faq], str]] = {
+    "question": question_only,
+    "question_and_tags": question_and_tags,
+    "question_and_answer": question_and_answer,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,9 +51,15 @@ class EmbeddingRetriever:
     embedded as written (not lemmatized): the model was trained on natural text.
     """
 
-    def __init__(self, encoder: TextEncoder, max_query_chars: int) -> None:
+    def __init__(
+        self,
+        encoder: TextEncoder,
+        max_query_chars: int,
+        document: Callable[[Faq], str] = question_only,
+    ) -> None:
         self._encoder = encoder
         self._max_query_chars = max_query_chars
+        self._document = document
         empty = np.zeros((0, encoder.dimension), dtype=np.float32)
         self._index = _Index((), FaissVectorIndex(empty), faq_fingerprint(()))
 
@@ -50,8 +79,8 @@ class EmbeddingRetriever:
         return self._index.version
 
     def rebuild(self, faqs: Sequence[Faq]) -> None:
-        """Embed every question and swap in a new vector index."""
-        vectors = self._encoder.encode([faq.question for faq in faqs])
+        """Embed every FAQ document and swap in a new vector index."""
+        vectors = self._encoder.encode([self._document(faq) for faq in faqs])
         self._index = _Index(tuple(faqs), FaissVectorIndex(vectors), faq_fingerprint(faqs))
 
     def retrieve(self, query: str, k: int) -> list[RetrievedFaq]:

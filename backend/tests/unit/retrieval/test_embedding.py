@@ -3,7 +3,12 @@
 import numpy as np
 import pytest
 
-from app.retrieval.embedding import EmbeddingRetriever
+from app.retrieval.embedding import (
+    EmbeddingRetriever,
+    question_and_answer,
+    question_and_tags,
+    question_only,
+)
 from app.retrieval.faiss_index import FaissVectorIndex
 from tests.fakes import FakeEncoder, make_faq
 
@@ -78,6 +83,26 @@ def test_index_is_embedded_once_per_rebuild(encoder: FakeEncoder) -> None:
     retriever.retrieve("package", k=1)
     retriever.retrieve("refund", k=1)
     assert encoder.calls == 3  # one batch for the FAQs + one per query
+
+
+# ------------------------------------------------------------------ FAQ documents
+
+
+def test_document_builders() -> None:
+    faq = make_faq(
+        1, "Which payment methods do you accept?", answer="Cards.", tags=("paypal", "credit-card")
+    )
+    assert question_only(faq) == "Which payment methods do you accept?"
+    assert question_and_tags(faq) == "Which payment methods do you accept? (paypal, credit card)"
+    assert question_and_answer(faq) == "Which payment methods do you accept? Cards."
+    assert question_and_tags(make_faq(2, "No tags here?")) == "No tags here?"
+
+
+def test_tags_make_keywords_findable(encoder: FakeEncoder) -> None:
+    faqs = [make_faq(1, "How do I pay?", tags=("payment",)), make_faq(2, "Where is my package?")]
+    with_tags = EmbeddingRetriever(encoder, max_query_chars=100, document=question_and_tags)
+    with_tags.rebuild(faqs)
+    assert with_tags.retrieve("payment", k=1)[0].faq.id == 1
 
 
 # ------------------------------------------------------------------ FAISS index
