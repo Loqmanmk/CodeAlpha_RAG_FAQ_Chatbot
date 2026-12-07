@@ -53,7 +53,7 @@ $tasks = [ordered]@{
     }
     "check"          = { & $tasks["lint"]; & $tasks["typecheck"]; & $tasks["test"] }
     "audit"          = {
-        Invoke-Backend "uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uv run --frozen pip-audit -r /tmp/req.txt --disable-pip --no-deps"
+        Invoke-Backend "sh scripts/audit.sh"
         Invoke-Frontend "$FeInstall && pnpm audit --prod"
     }
     "nlp"            = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.nlp", $Text) }

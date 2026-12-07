@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     logger.info("startup", environment=settings.environment, version=settings.version)
     started = time.perf_counter()
     # Model loading and indexing are CPU/disk bound: keep them off the event loop.
+    # Startup errors (bad dataset, missing model) propagate and stop the app: fail fast.
     resources = await asyncio.to_thread(build_resources, settings)
     app.state.faqs = resources.faqs
     app.state.preprocessor = resources.preprocessor
@@ -51,12 +52,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         retriever=resources.retriever.name,
         mode=resources.generator.mode,
         spacy_model=settings.spacy_model,
+        embedding_model=settings.embedding_model if settings.retriever != "tfidf" else None,
+        cache="redis" if settings.cache_url.startswith("redis") else "memory",
         load_ms=round((time.perf_counter() - started) * 1000, 1),
     )
     app.state.ready = True
-    yield
-    app.state.ready = False
-    logger.info("shutdown")
+    try:
+        yield
+    finally:
+        app.state.ready = False
+        await resources.cache.close()
+        logger.info("shutdown")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:

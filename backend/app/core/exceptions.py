@@ -60,6 +60,10 @@ class InvalidDatasetError(AppError):
         return self.detail
 
 
+class CacheError(Exception):
+    """The cache backend failed. Internal only: callers degrade to no cache."""
+
+
 def error_response(status_code: int, code: str, message: str) -> JSONResponse:
     """Build the single, consistent error payload."""
     return JSONResponse(

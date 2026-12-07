@@ -7,6 +7,9 @@ so implementations can be swapped or faked in tests.
 from collections.abc import Iterable, Sequence
 from typing import Protocol
 
+import numpy as np
+from numpy.typing import NDArray
+
 from app.domain.models import AnswerMode, Faq, GeneratedAnswer, RetrievedFaq
 
 
@@ -59,6 +62,11 @@ class Indexable(Protocol):
         """Number of FAQs currently indexed."""
         ...
 
+    @property
+    def version(self) -> str:
+        """Fingerprint of the indexed content; changes whenever the FAQs change."""
+        ...
+
     def rebuild(self, faqs: Sequence[Faq]) -> None:
         """Replace the index with one built from ``faqs``."""
         ...
@@ -66,6 +74,34 @@ class Indexable(Protocol):
 
 class IndexedRetriever(Retriever, Indexable, Protocol):
     """A retriever that owns its index (the usual case)."""
+
+
+class TextEncoder(Protocol):
+    """Maps texts to dense vectors (sentence embeddings)."""
+
+    @property
+    def dimension(self) -> int:
+        """Length of every vector."""
+        ...
+
+    def encode(self, texts: Sequence[str]) -> NDArray[np.float32]:
+        """Return one L2-normalized row per text, so a dot product is a cosine."""
+        ...
+
+
+class Cache(Protocol):
+    """Key-value store with expiry (in-memory by default, Redis when scaled out).
+
+    Values are strings (JSON) so every backend can store them as-is.
+    """
+
+    async def get(self, key: str) -> str | None:
+        """Return the value, or None when missing or expired."""
+        ...
+
+    async def set(self, key: str, value: str, ttl_seconds: int) -> None:
+        """Store ``value`` for ``ttl_seconds``."""
+        ...
 
 
 class AnswerGenerator(Protocol):

@@ -28,6 +28,11 @@ jobs:
           python-version: "3.14"
           enable-cache: true
       - run: uv sync --locked
+      # The embedding model (~90 MB) is downloaded once, then restored from cache.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: hf-all-MiniLM-L6-v2-v1
       - name: Lint
         run: |
           uv run --frozen ruff check .
@@ -37,9 +42,7 @@ jobs:
       - name: Tests
         run: uv run --frozen pytest
       - name: Dependency audit
-        run: |
-          uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt
-          uv run --frozen pip-audit -r /tmp/req.txt --disable-pip --no-deps
+        run: sh scripts/audit.sh
 
   frontend:
     name: Frontend (lint, types, tests, audit, build)

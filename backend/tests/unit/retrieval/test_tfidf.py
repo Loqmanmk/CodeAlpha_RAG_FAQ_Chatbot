@@ -57,6 +57,14 @@ def test_unknown_or_empty_queries_return_nothing(retriever: TfidfRetriever, quer
     assert retriever.retrieve(query, k=3) == []
 
 
+def test_version_tracks_content(retriever: TfidfRetriever) -> None:
+    before = retriever.version
+    retriever.rebuild(FAQS)
+    assert retriever.version == before  # same data, same fingerprint
+    retriever.rebuild([*FAQS[:3], make_faq(4, "Edited question?")])
+    assert retriever.version != before
+
+
 def test_rebuild_replaces_the_index(retriever: TfidfRetriever) -> None:
     retriever.rebuild([make_faq(9, "Do you deliver pizza?")])
     assert retriever.size == 1

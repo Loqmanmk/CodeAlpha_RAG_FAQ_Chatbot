@@ -9,7 +9,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 from app.domain.interfaces import TextPreprocessor
-from app.domain.models import Faq, RetrievedFaq
+from app.domain.models import Faq, RetrievedFaq, faq_fingerprint
 from app.retrieval.ranking import top_k
 
 
@@ -39,6 +39,7 @@ class _Index:
     faqs: tuple[Faq, ...] = ()
     vectorizer: TfidfVectorizer | None = None
     matrix: Any = None  # scipy sparse matrix (untyped library)
+    version: str = faq_fingerprint(())
 
 
 class TfidfRetriever:
@@ -63,11 +64,17 @@ class TfidfRetriever:
         """Number of FAQs in the current index."""
         return len(self._index.faqs)
 
+    @property
+    def version(self) -> str:
+        """Fingerprint of the indexed FAQs."""
+        return self._index.version
+
     def rebuild(self, faqs: Sequence[Faq]) -> None:
         """Re-fit the vocabulary and vectors; swaps the index atomically."""
+        version = faq_fingerprint(faqs)
         documents = self._preprocessor.tokens_many(faq_index_text(faq) for faq in faqs)
         if not any(documents):
-            self._index = _Index(faqs=tuple(faqs))
+            self._index = _Index(faqs=tuple(faqs), version=version)
             return
         vectorizer = TfidfVectorizer(
             analyzer=partial(word_ngrams, n_max=self._ngram_max),
@@ -75,7 +82,9 @@ class TfidfRetriever:
             norm="l2",
         )
         matrix = vectorizer.fit_transform(documents)
-        self._index = _Index(faqs=tuple(faqs), vectorizer=vectorizer, matrix=matrix)
+        self._index = _Index(
+            faqs=tuple(faqs), vectorizer=vectorizer, matrix=matrix, version=version
+        )
 
     def retrieve(self, query: str, k: int) -> list[RetrievedFaq]:
         """Cosine similarity between the query vector and every FAQ vector."""

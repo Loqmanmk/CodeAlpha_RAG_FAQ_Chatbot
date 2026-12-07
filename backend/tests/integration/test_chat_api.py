@@ -1,10 +1,11 @@
-"""POST /api/v1/chat end to end, with the real dataset, spaCy and TF-IDF."""
+"""POST /api/v1/chat end to end: real dataset, spaCy, MiniLM embeddings and hybrid fusion."""
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.v1.schemas import MESSAGE_MAX_CHARS
+from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 
 URL = "/api/v1/chat"
 
@@ -39,6 +40,47 @@ def test_returns_the_matching_faq(client: TestClient, message: str, expected_id:
     assert top_id(ask(client, message)) == expected_id
 
 
+def test_paraphrase_without_shared_keywords(client: TestClient) -> None:
+    # TF-IDF alone finds nothing here; embeddings know it is about shipping abroad.
+    body = ask(client, "do you send stuff to canada?")
+    questions = [*(s["question"] for s in body["sources"]), *body["suggestions"]]  # type: ignore[attr-defined]
+    assert "Do you ship internationally?" in questions
+
+
+def test_off_topic_question_is_not_answered(client: TestClient) -> None:
+    body = ask(client, "what is the capital of france")
+    assert body["is_fallback"] is True
+    assert body["sources"] == []
+    assert body["suggestions"] == []
+    assert body["answer"] == NO_MATCH_ANSWER
+
+
+def test_low_confidence_returns_suggestion_chips(client: TestClient) -> None:
+    body = ask(client, "do you sell pizza")
+    assert body["is_fallback"] is True
+    assert body["answer"] == LOW_CONFIDENCE_ANSWER
+    suggestions = body["suggestions"]
+    assert isinstance(suggestions, list)
+    assert 1 <= len(suggestions) <= 3
+    assert 0 < float(body["confidence"]) < 0.4  # type: ignore[arg-type]
+
+
+def test_repeated_question_is_cached(client: TestClient, app: FastAPI) -> None:
+    first = ask(client, "How can I track my order?")
+    calls: list[str] = []
+    retriever = app.state.retriever
+    original = retriever.retrieve
+
+    def spy(query: str, k: int) -> object:
+        calls.append(query)
+        return original(query, k)
+
+    retriever.retrieve = spy
+    second = ask(client, "how can i TRACK my order?")
+    assert second == first
+    assert calls == []
+
+
 def test_response_shape(client: TestClient) -> None:
     body = ask(client, "How can I track my order?")
     assert set(body) == {"answer", "confidence", "sources", "suggestions", "is_fallback", "mode"}
@@ -50,15 +92,16 @@ def test_response_shape(client: TestClient) -> None:
     assert isinstance(sources, list)
     assert 1 <= len(sources) <= 3
     assert set(sources[0]) == {"id", "question", "category", "score", "retriever"}
-    assert sources[0]["retriever"] == "tfidf"
+    assert sources[0]["retriever"] == "hybrid"
     assert body["confidence"] == sources[0]["score"]
+    assert body["suggestions"] == []
 
 
-def test_unknown_topic_falls_back(client: TestClient) -> None:
+def test_gibberish_falls_back(client: TestClient) -> None:
     body = ask(client, "asdfgh qwerty")
     assert body["is_fallback"] is True
     assert body["sources"] == []
-    assert body["confidence"] == 0.0
+    assert body["answer"] == NO_MATCH_ANSWER
 
 
 def test_message_is_trimmed(client: TestClient) -> None:

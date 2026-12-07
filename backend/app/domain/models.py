@@ -1,5 +1,7 @@
 """Core entities shared by every layer."""
 
+import hashlib
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Annotated, Literal
 
@@ -9,6 +11,7 @@ QUESTION_MAX_LENGTH = 300
 ANSWER_MAX_LENGTH = 2000
 TAG_MAX_LENGTH = 30
 TAGS_MAX_COUNT = 10
+FINGERPRINT_CHARS = 16
 
 
 def _normalize_tag(value: object) -> object:
@@ -51,6 +54,18 @@ class Faq(BaseModel):
     answer: str = Field(min_length=5, max_length=ANSWER_MAX_LENGTH)
     category: FaqCategory
     tags: tuple[Tag, ...] = Field(default=(), max_length=TAGS_MAX_COUNT)
+
+
+def faq_fingerprint(faqs: Sequence[Faq]) -> str:
+    """Stable content hash of a FAQ set.
+
+    Identical on every instance for identical data, so it can version shared
+    caches (Redis) as well as local ones.
+    """
+    digest = hashlib.sha256()
+    for faq in sorted(faqs, key=lambda f: f.id):
+        digest.update(faq.model_dump_json().encode())
+    return digest.hexdigest()[:FINGERPRINT_CHARS]
 
 
 AnswerMode = Literal["extractive", "rag"]

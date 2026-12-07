@@ -61,7 +61,7 @@ typecheck: ## Run mypy --strict and tsc
 check: lint typecheck test ## Pre-commit gate: lint + types + tests
 
 audit: ## Scan dependencies for known vulnerabilities
-	$(BE) sh -c "uv export --frozen --no-hashes --format requirements-txt > /tmp/req.txt && uv run --frozen pip-audit -r /tmp/req.txt --disable-pip --no-deps"
+	$(BE) sh scripts/audit.sh
 	$(FE) sh -c "pnpm install --frozen-lockfile && pnpm audit --prod"
 
 # ---- NLP ----

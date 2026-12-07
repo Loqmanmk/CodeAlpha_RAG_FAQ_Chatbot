@@ -55,6 +55,18 @@ normalize          | ['not', 'happy', 'parcel', 'not', 'arrive', '10', 'day']
 
 Negations and question words are kept on purpose (see [ADR 3](docs/adr/0003-keep-negations-and-question-words.md)).
 
+## Retrieval
+
+Three interchangeable strategies (`APP_RETRIEVER`):
+
+| Strategy | How it matches | Good at |
+|---|---|---|
+| `tfidf` | spaCy-preprocessed words and two-word phrases, cosine similarity | Exact wording |
+| `embedding` | `all-MiniLM-L6-v2` sentence embeddings in a FAISS index, cosine similarity | Paraphrases |
+| `hybrid` (default) | `0.7 × semantic + 0.3 × lexical` | Both |
+
+If the best score is below `APP_CONFIDENCE_THRESHOLD`, the assistant doesn't guess: it replies "Did you mean…?" with up to 3 suggested questions. See [ADR 4](docs/adr/0004-hybrid-retrieval-as-strategy-and-composite.md).
+
 ## API (`/api/v1`)
 
 | Method | Path | Description |
