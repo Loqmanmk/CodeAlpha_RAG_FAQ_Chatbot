@@ -12,6 +12,8 @@ Environment = Literal["development", "test", "production"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 RetrieverKind = Literal["tfidf", "embedding", "hybrid"]
 EmbeddingDocument = Literal["question", "question_and_tags", "question_and_answer"]
+LlmProvider = Literal["none", "ollama", "groq", "openai"]
+KEYED_PROVIDERS: frozenset[str] = frozenset({"groq", "openai"})
 # Allow-list: any other model would need re-tuning of thresholds and a new eval run.
 EmbeddingModel = Literal[
     "sentence-transformers/all-MiniLM-L6-v2",
@@ -86,6 +88,16 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=300, ge=0, le=86_400)
     cache_max_entries: int = Field(default=1000, ge=1, le=100_000)
 
+    # ---- Optional RAG layer (off by default: the app needs no paid key)
+    llm_provider: LlmProvider = "none"
+    # No default on purpose: model names change; pick one from your provider's list.
+    llm_model: str | None = Field(default=None, min_length=1, max_length=128)
+    llm_api_key: SecretStr | None = None  # required for groq and openai
+    llm_base_url: str | None = Field(default=None, pattern=r"^https?://.+")
+    llm_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
+    llm_max_tokens: int = Field(default=300, ge=32, le=2000)
+    llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)
+
     # ---- Database (FAQs). The JSON seed fills it on first start only.
     database_url: str = Field(default="sqlite:////data/faqs.db", pattern=r"^sqlite:///.+")
 
@@ -115,6 +127,19 @@ class Settings(BaseSettings):
         """A wildcard origin with credentials is a CSRF risk; refuse it in prod."""
         if self.is_production and WILDCARD_ORIGIN in self.cors_origins:
             msg = "APP_CORS_ORIGINS must list explicit origins in production, not '*'."
+            raise ValueError(msg)
+        return self
+
+    @model_validator(mode="after")
+    def _check_llm_settings(self) -> Self:
+        """An enabled LLM must be fully configured: fail at startup, not on a user's question."""
+        if self.llm_provider == "none":
+            return self
+        if self.llm_model is None:
+            msg = f"APP_LLM_MODEL is required when APP_LLM_PROVIDER={self.llm_provider}."
+            raise ValueError(msg)
+        if self.llm_provider in KEYED_PROVIDERS and self.llm_api_key is None:
+            msg = f"APP_LLM_API_KEY is required for APP_LLM_PROVIDER={self.llm_provider}."
             raise ValueError(msg)
         return self
 

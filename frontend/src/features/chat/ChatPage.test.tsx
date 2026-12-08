@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { USER_MESSAGES } from "../../api/errors.ts";
-import { answer, fallback, mockFetch, renderApp } from "../../test/utils.tsx";
+import { answer, fallback, mockFetch, renderApp, setOnline, sseBody } from "../../test/utils.tsx";
 
 const input = () => screen.getByRole("textbox", { name: "Your question" });
 const sendButton = () => screen.getByRole("button", { name: "Send message" });
@@ -81,7 +81,7 @@ describe("sending a message", () => {
     expect(sendButton()).toBeDisabled();
 
     await act(async () => {
-      release(new Response(JSON.stringify(answer())));
+      release(new Response(sseBody(answer())));
       await pending;
     });
     expect(await screen.findByText(/Standard delivery takes/)).toBeInTheDocument();
@@ -194,16 +194,95 @@ describe("conversation controls", () => {
     expect(screen.getByText("Answer copied")).toBeInTheDocument();
   });
 
-  it("warns when offline and disables sending", async () => {
-    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  it("warns when offline and disables sending, then recovers", async () => {
     const { user } = renderApp();
     act(() => {
-      window.dispatchEvent(new Event("offline"));
+      setOnline(false);
     });
 
     expect(screen.getByText(/You're offline/)).toBeInTheDocument();
     await user.type(input(), "hello");
     expect(sendButton()).toBeDisabled();
-    online.mockRestore();
+
+    act(() => {
+      setOnline(true);
+    });
+    expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument();
+    expect(sendButton()).toBeEnabled();
+  });
+});
+
+describe("AI-written answers (RAG streaming)", () => {
+  const ragAnswer = answer({
+    answer: "Standard delivery takes 3 to 5 business days, and express takes 1 to 2.",
+    mode: "rag",
+  });
+
+  it("shows the answer as it is written, then the final reply with its sources", async () => {
+    let finish: () => void = () => undefined;
+    const encoder = new TextEncoder();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(
+          encoder.encode('event: token\ndata: {"text": "Standard delivery "}\n\n'),
+        );
+        finish = () => {
+          controller.enqueue(encoder.encode(sseBody(ragAnswer, ["takes 3 to 5 days."])));
+          controller.close();
+        };
+      },
+    });
+    vi.stubGlobal("fetch", () => Promise.resolve(new Response(body)));
+    const { user } = renderApp();
+
+    await user.type(input(), "how long is delivery{Enter}");
+
+    // Words appear while the answer is being written; screen readers get one status.
+    expect(await screen.findByText(/Standard delivery/)).toBeInTheDocument();
+    expect(screen.getByText("The assistant is writing an answer")).toBeInTheDocument();
+
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+
+    const log = conversation();
+    expect(await within(log).findByText(ragAnswer.answer)).toBeInTheDocument();
+    expect(within(log).getByText("Written by AI from 2 help-center answers")).toBeInTheDocument();
+    const sources = within(within(log).getByRole("list", { name: "Sources" }));
+    expect(sources.getAllByRole("listitem")).toHaveLength(2);
+    expect(within(log).queryByRole("list", { name: "Related questions" })).not.toBeInTheDocument();
+    expect(screen.queryByText("The assistant is writing an answer")).not.toBeInTheDocument();
+  });
+
+  it("uses the final reply even if it differs from the streamed words", async () => {
+    // e.g. the AI failed half-way and the server fell back to the curated answer.
+    mockFetch({ body: sseBody(answer(), ["Half an AI sent"]) });
+    const { user } = renderApp();
+
+    await user.type(input(), "delivery{Enter}");
+
+    expect(await screen.findByText(answer().answer)).toBeInTheDocument();
+    expect(screen.queryByText(/Half an AI sent/)).not.toBeInTheDocument();
+  });
+
+  it("reports a server error sent inside the stream", async () => {
+    mockFetch({
+      body: 'event: error\ndata: {"error": {"code": "internal_error", "message": "x"}}\n\n',
+    });
+    const { user } = renderApp();
+
+    await user.type(input(), "hello{Enter}");
+
+    expect(await screen.findByText(USER_MESSAGES.unexpected)).toBeInTheDocument();
+  });
+
+  it("treats a stream that ends without a reply as an error", async () => {
+    mockFetch({ body: 'event: token\ndata: {"text": "Hi"}\n\n' });
+    const { user } = renderApp();
+
+    await user.type(input(), "hello{Enter}");
+
+    expect(await screen.findByText(USER_MESSAGES.unexpected)).toBeInTheDocument();
   });
 });

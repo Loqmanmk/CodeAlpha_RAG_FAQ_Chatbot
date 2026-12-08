@@ -13,10 +13,19 @@ interface BotAnswerProps {
   busy: boolean;
 }
 
-/** One assistant reply: a sourced answer, or a "did you mean" fallback. */
+function sourceCountLabel(count: number): string {
+  return count === 1 ? "1 help-center answer" : `${String(count)} help-center answers`;
+}
+
+/**
+ * One assistant reply: a sourced answer, or a "did you mean" fallback.
+ * Extractive answers show their FAQ and related questions; AI-written (RAG)
+ * answers say so and list every FAQ they cite, so users can check the source.
+ */
 export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
   const toast = useToast();
   const [best, ...related] = response.sources;
+  const isRag = response.mode === "rag";
 
   const copy = () => {
     navigator.clipboard.writeText(response.answer).then(
@@ -50,11 +59,19 @@ export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
             <>
               <footer className="flex items-start justify-between gap-3 border-t border-border pt-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="flex items-center gap-1.5 text-small text-fg">
-                    <DocumentIcon className="size-4 shrink-0 text-fg-muted" />
-                    <span className="sr-only">Source:</span>
-                    <span className="truncate">{best.question}</span>
-                  </p>
+                  {isRag && (
+                    <p className="text-caption font-medium text-accent-strong">
+                      Written by AI from {sourceCountLabel(response.sources.length)}
+                    </p>
+                  )}
+                  <ul aria-label={isRag ? "Sources" : "Source"} className="space-y-1">
+                    {(isRag ? response.sources : [best]).map((source) => (
+                      <li key={source.id} className="flex items-center gap-1.5 text-small text-fg">
+                        <DocumentIcon className="size-4 shrink-0 text-fg-muted" />
+                        <span className="truncate">{source.question}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <p className="flex flex-wrap items-center gap-x-2 text-caption text-fg-muted">
                     <span>{CATEGORY_LABELS[best.category]}</span>
                     <span aria-hidden="true">·</span>
@@ -65,12 +82,14 @@ export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
                   <CopyIcon className="size-4" />
                 </Button>
               </footer>
-              <SuggestionChips
-                label="Related questions"
-                questions={related.map((source) => source.question)}
-                onAsk={onAsk}
-                disabled={busy}
-              />
+              {!isRag && (
+                <SuggestionChips
+                  label="Related questions"
+                  questions={related.map((source) => source.question)}
+                  onAsk={onAsk}
+                  disabled={busy}
+                />
+              )}
             </>
           )
         )}

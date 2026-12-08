@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 
-import { sendChatMessage } from "../../api/client.ts";
+import { streamChatMessage } from "../../api/client.ts";
 import { ApiError } from "../../api/errors.ts";
 import type { ChatResponse } from "../../api/schemas.ts";
 
@@ -14,6 +14,7 @@ interface AskVariables {
   question: string;
   sessionId: string;
   signal: AbortSignal;
+  onToken: (text: string) => void;
 }
 
 const newId = () => crypto.randomUUID();
@@ -21,18 +22,20 @@ const newId = () => crypto.randomUUID();
 /**
  * Conversation state and actions for the chat screen.
  *
- * Components stay presentational: they render ``messages`` and call
- * ``send`` / ``retry`` / ``reset``. A new chat aborts any request in flight,
- * so a late answer can never land in the fresh conversation.
+ * Components stay presentational: they render ``messages`` (plus ``draft``,
+ * the answer being written) and call ``send`` / ``retry`` / ``reset``. A new
+ * chat aborts any request in flight, so a late answer can never land in the
+ * fresh conversation.
  */
 export function useChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState("");
   const [sessionId, setSessionId] = useState(newId);
   const inFlight = useRef<AbortController | null>(null);
 
   const mutation = useMutation({
-    mutationFn: ({ question, sessionId: session, signal }: AskVariables) =>
-      sendChatMessage({ message: question, session_id: session }, { signal }),
+    mutationFn: ({ question, sessionId: session, signal, onToken }: AskVariables) =>
+      streamChatMessage({ message: question, session_id: session }, { signal, onToken }),
   });
   const { mutateAsync, reset: resetMutation, isPending } = mutation;
 
@@ -40,9 +43,19 @@ export function useChat() {
     async (question: string) => {
       const controller = new AbortController();
       inFlight.current = controller;
+      setDraft("");
+      const onToken = (text: string) => {
+        if (!controller.signal.aborted) setDraft((current) => current + text);
+      };
       try {
-        const response = await mutateAsync({ question, sessionId, signal: controller.signal });
+        const response = await mutateAsync({
+          question,
+          sessionId,
+          signal: controller.signal,
+          onToken,
+        });
         if (controller.signal.aborted) return;
+        // The final reply replaces the draft (it may differ, e.g. after a fallback).
         setMessages((current) => [
           ...current,
           { id: newId(), role: "assistant", kind: "answer", question, response },
@@ -54,6 +67,8 @@ export function useChat() {
           ...current,
           { id: newId(), role: "assistant", kind: "error", question, error: apiError },
         ]);
+      } finally {
+        if (!controller.signal.aborted) setDraft("");
       }
     },
     [mutateAsync, sessionId],
@@ -83,8 +98,9 @@ export function useChat() {
     inFlight.current?.abort();
     resetMutation();
     setMessages([]);
+    setDraft("");
     setSessionId(newId());
   }, [resetMutation]);
 
-  return { messages, isSending: isPending, send, retry, reset };
+  return { messages, draft, isSending: isPending, send, retry, reset };
 }

@@ -115,6 +115,18 @@ React 19 + TypeScript (strict) + Tailwind CSS v4, in `frontend/src/`:
 - **Robust client:** input validated with Zod before sending, server replies validated against the contract (a malformed reply becomes a friendly error, never broken UI), 15 s timeout, a new chat cancels any request in flight.
 - Business logic lives in the `useChat` hook; components only render.
 
+## Optional AI-written answers (RAG)
+
+Off by default: the assistant answers with curated FAQ text and needs no key. Turn it on to let an LLM write one natural answer from the top matching FAQs, **streamed word by word**, citing the FAQs it used.
+
+| Provider | `.env` |
+|---|---|
+| Local, free (Ollama) | `APP_LLM_PROVIDER=ollama`, `APP_LLM_MODEL=<model>`, then `make llm-up` and `make llm-pull model=<model>` |
+| Groq | `APP_LLM_PROVIDER=groq`, `APP_LLM_MODEL=<model>`, `APP_LLM_API_KEY=<key>` |
+| OpenAI | `APP_LLM_PROVIDER=openai`, `APP_LLM_MODEL=<model>`, `APP_LLM_API_KEY=<key>` |
+
+Guardrails: the model only sees the retrieved FAQs, must cite them, and may answer "I don't know" (shown as suggestions). User and FAQ text are cleaned and wrapped in delimiters as data (prompt-injection defence). **If the LLM is slow, down or misconfigured, the curated answer is shown instead**: the chat never breaks. See [ADR 6](docs/adr/0006-optional-rag-with-streaming-and-fallback.md).
+
 ## Admin panel
 
 At `/admin`: sign in, then search, create, edit and delete FAQs. **Every change re-indexes the assistant before the save returns**, so the next chat message already uses it (Observer pattern, see [ADR 5](docs/adr/0005-admin-auth-and-reindex-on-change.md)).
@@ -135,6 +147,7 @@ Security in short: argon2id password hash in `.env` (never the password), a 30-m
 | Method | Path | Description |
 |---|---|---|
 | POST | `/chat` | `{ "message": "...", "session_id"?: "..." }` → answer, confidence, sources, suggestions, `is_fallback`, mode |
+| POST | `/chat/stream` | Same request, answered as server-sent events: `token` pieces (RAG), then a final `done` with the full reply |
 | POST | `/auth/login` | `{ username, password }` → sets the admin session cookie (204) |
 | POST | `/auth/logout` | Clears the session cookie |
 | GET | `/auth/me` | The signed-in admin, or 401 |

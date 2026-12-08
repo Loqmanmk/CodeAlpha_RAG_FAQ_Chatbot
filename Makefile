@@ -9,6 +9,7 @@ FE      := $(DC) run --rm --no-deps frontend
 .DEFAULT_GOAL := help
 .PHONY: help up down logs build ps restart test test-backend test-frontend \
         lint lint-backend lint-frontend format typecheck check audit lock nlp eval admin-credentials \
+        llm-up llm-pull \
         shell-backend shell-frontend add-py add-py-dev add-js add-js-dev \
         prod-up prod-down prod-logs
 
@@ -70,6 +71,13 @@ nlp: ## Show each preprocessing step: make nlp text="Where is my parcel?"
 
 eval: ## Measure retrieval quality (Top-1, Top-3, MRR) and the answer policy
 	$(BE) uv run --frozen python -m app.eval
+
+# ---- Optional local LLM (RAG) ----
+llm-up: ## Start the stack with the local Ollama server
+	$(DC) --profile llm up -d --build
+
+llm-pull: ## Download a model into Ollama: make llm-pull model=<name>
+	$(DC) --profile llm exec ollama ollama pull $(model)
 
 # ---- Admin ----
 admin-credentials: ## Generate admin login settings for .env (asks for a password)

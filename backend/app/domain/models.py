@@ -95,12 +95,24 @@ class RetrievedFaq(BaseModel):
 
 
 class GeneratedAnswer(BaseModel):
-    """The text shown to the user and how it was produced."""
+    """The final text shown to the user and how it was produced."""
 
     model_config = ConfigDict(frozen=True)
 
     text: str
     mode: AnswerMode
+    # FAQ ids the answer is based on (RAG citations); None = all the sources given.
+    cited_faq_ids: tuple[int, ...] | None = None
+    # The model judged the FAQs don't answer the question: show suggestions instead.
+    declined: bool = False
+
+
+class AnswerDelta(BaseModel):
+    """A piece of an answer while it is being written (streaming)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    text: str
 
 
 class ChatResponse(BaseModel):

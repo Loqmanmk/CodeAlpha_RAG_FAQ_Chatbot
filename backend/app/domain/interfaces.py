@@ -4,13 +4,14 @@ Services depend on these Protocols, never on spaCy or scikit-learn directly,
 so implementations can be swapped or faked in tests.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
 from typing import Protocol
 
 import numpy as np
 from numpy.typing import NDArray
 
 from app.domain.models import (
+    AnswerDelta,
     AnswerMode,
     Faq,
     FaqCategory,
@@ -151,6 +152,12 @@ class AnswerGenerator(Protocol):
         """How answers are produced, reported by the health endpoint."""
         ...
 
-    async def generate(self, query: str, sources: Sequence[RetrievedFaq]) -> GeneratedAnswer:
-        """Write an answer grounded in ``sources``; ``sources`` is never empty."""
+    def stream(
+        self, query: str, sources: Sequence[RetrievedFaq]
+    ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
+        """Yield text deltas as they are written, then exactly one final ``GeneratedAnswer``.
+
+        ``sources`` is never empty. Implementations never raise for provider
+        failures: they fall back to a safe answer instead.
+        """
         ...

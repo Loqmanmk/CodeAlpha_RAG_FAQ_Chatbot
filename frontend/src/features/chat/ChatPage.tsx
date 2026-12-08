@@ -11,7 +11,7 @@ import { useChat } from "./useChat.ts";
 
 /** Chat screen: layout and wiring only; behaviour lives in useChat. */
 export function ChatPage() {
-  const { messages, isSending, send, retry, reset } = useChat();
+  const { messages, draft, isSending, send, retry, reset } = useChat();
   const online = useOnlineStatus();
   const toast = useToast();
   const input = useRef<HTMLTextAreaElement>(null);
@@ -38,7 +38,13 @@ export function ChatPage() {
             <EmptyState onAsk={ask} />
           </div>
         ) : (
-          <MessageList messages={messages} isSending={isSending} onAsk={ask} onRetry={retry} />
+          <MessageList
+            messages={messages}
+            isSending={isSending}
+            draft={draft}
+            onAsk={ask}
+            onRetry={retry}
+          />
         )}
       </main>
       <div className="shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">

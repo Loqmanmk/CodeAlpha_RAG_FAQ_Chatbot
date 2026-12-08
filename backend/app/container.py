@@ -21,7 +21,8 @@ from app.domain.interfaces import (
     TextPreprocessor,
 )
 from app.domain.models import Faq
-from app.generation.factory import build_generator
+from app.generation.factory import build_generator, build_llm_client
+from app.generation.llm_clients.base import LlmClient
 from app.nlp.factory import build_preprocessor
 from app.persistence.db import create_db_engine
 from app.persistence.faq_repository import SqlFaqRepository
@@ -44,6 +45,7 @@ class Resources:
     preprocessor: TextPreprocessor
     retriever: IndexedRetriever
     generator: AnswerGenerator
+    llm_client: LlmClient | None
     cache: ClosableCache
     chat_service: ChatService
     faq_admin_service: FaqAdminService
@@ -79,8 +81,10 @@ def build_resources(settings: Settings) -> Resources:
         faqs = load_knowledge_base(settings, repository)
         preprocessor = build_preprocessor(settings)
         retriever = build_retriever(settings, preprocessor, faqs)
-        generator = build_generator(settings)
         cache = build_cache(settings)
+        # Last: nothing after it can fail, so its HTTP connections can't leak on a bad start.
+        llm_client = build_llm_client(settings)
+        generator = build_generator(settings, llm_client)
     except Exception:
         engine.dispose()  # failed startup must not leak open database connections
         raise
@@ -103,6 +107,7 @@ def build_resources(settings: Settings) -> Resources:
         preprocessor=preprocessor,
         retriever=retriever,
         generator=generator,
+        llm_client=llm_client,
         cache=cache,
         chat_service=chat_service,
         faq_admin_service=FaqAdminService(repository, events),

@@ -23,21 +23,47 @@ export function renderApp(path = "/") {
 type FakeReply = { status?: number; body: unknown } | "network-error";
 
 /**
+ * Simulate going offline/online. Overrides navigator.onLine for this test only
+ * (setup.ts removes the override after each test) and fires the browser event.
+ */
+export function setOnline(online: boolean): void {
+  Object.defineProperty(navigator, "onLine", { configurable: true, get: () => online });
+  window.dispatchEvent(new Event(online ? "online" : "offline"));
+}
+
+/** A server-sent event stream:optional token pieces, then the final ``done`` reply. */
+export function sseBody(done: unknown, tokens: string[] = []): string {
+  const events = [
+    ...tokens.map((text) => `event: token\ndata: ${JSON.stringify({ text })}`),
+    `event: done\ndata: ${JSON.stringify(done)}`,
+  ];
+  return events.join("\n\n") + "\n\n";
+}
+
+/**
  * Replace fetch with a queue of replies (one per request) and record each
  * JSON body sent, so tests can assert on both sides of the conversation.
+ * Successful replies to the streaming chat endpoint are wrapped as a ``done``
+ * event automatically; pass a string body to script the raw stream instead.
  */
 export function mockFetch(...replies: FakeReply[]) {
   const sent: unknown[] = [];
   const queue = [...replies];
-  const fetchMock = vi.fn((_url: string, init?: RequestInit) => {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     sent.push(typeof init?.body === "string" ? JSON.parse(init.body) : undefined);
     const reply = queue.shift();
     if (reply === undefined) return Promise.reject(new Error("Unexpected request"));
     if (reply === "network-error") return Promise.reject(new TypeError("Failed to fetch"));
+    const status = reply.status ?? 200;
+    const streamed = url.endsWith("/chat/stream") && status === 200;
+    let body: string;
+    if (typeof reply.body === "string") body = reply.body;
+    else if (streamed) body = sseBody(reply.body);
+    else body = JSON.stringify(reply.body);
     return Promise.resolve(
-      new Response(JSON.stringify(reply.body), {
-        status: reply.status ?? 200,
-        headers: { "Content-Type": "application/json" },
+      new Response(body, {
+        status,
+        headers: { "Content-Type": streamed ? "text/event-stream" : "application/json" },
       }),
     );
   });

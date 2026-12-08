@@ -3,12 +3,15 @@ import { useEffect, useRef } from "react";
 import type { ChatMessage } from "../useChat.ts";
 import { BotAnswer } from "./BotAnswer.tsx";
 import { BotError } from "./BotError.tsx";
+import { StreamingAnswer } from "./StreamingAnswer.tsx";
 import { TypingIndicator } from "./TypingIndicator.tsx";
 import { UserMessage } from "./UserMessage.tsx";
 
 interface MessageListProps {
   messages: ChatMessage[];
   isSending: boolean;
+  /** The answer being written (streaming), empty until the first words arrive. */
+  draft: string;
   onAsk: (question: string) => void;
   onRetry: (messageId: string) => void;
 }
@@ -18,7 +21,7 @@ function prefersReducedMotion(): boolean {
 }
 
 /** The conversation, announced to screen readers as it grows, kept scrolled to the end. */
-export function MessageList({ messages, isSending, onAsk, onRetry }: MessageListProps) {
+export function MessageList({ messages, isSending, draft, onAsk, onRetry }: MessageListProps) {
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,7 +29,7 @@ export function MessageList({ messages, isSending, onAsk, onRetry }: MessageList
       block: "end",
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [messages.length, isSending]);
+  }, [messages.length, isSending, draft.length]);
 
   return (
     <div className="mx-auto w-full max-w-chat space-y-5 px-4 py-6 sm:px-6">
@@ -49,7 +52,7 @@ export function MessageList({ messages, isSending, onAsk, onRetry }: MessageList
           </li>
         ))}
       </ol>
-      {isSending && <TypingIndicator />}
+      {isSending && (draft ? <StreamingAnswer text={draft} /> : <TypingIndicator />)}
       <div ref={end} />
     </div>
   );

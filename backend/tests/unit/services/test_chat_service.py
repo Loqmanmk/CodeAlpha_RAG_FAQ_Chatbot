@@ -3,8 +3,9 @@
 import pytest
 
 from app.core.exceptions import CacheError
+from app.domain.models import AnswerDelta, GeneratedAnswer
 from app.services import chat_service as chat_service_module
-from app.services.chat_service import AnswerPolicy, ChatService
+from app.services.chat_service import AnswerPolicy, ChatDone, ChatService
 from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 from tests.fakes import DictCache, FakeGenerator, FakeRetriever, make_faq, retrieved
 
@@ -230,3 +231,78 @@ async def test_cache_failures_are_logged(monkeypatch: pytest.MonkeyPatch) -> Non
     events = [e["event"] for e in recorder.entries]
     assert "cache_read_failed" in events
     assert "cache_write_failed" in events
+
+
+# ------------------------------------------------------------------ streaming (RAG)
+
+
+async def test_stream_yields_deltas_then_one_final_reply() -> None:
+    generator = FakeGenerator(
+        deltas=["It takes ", "3 days."],
+        mode="rag",
+        result=GeneratedAnswer(text="It takes 3 days.", mode="rag"),
+    )
+    chat = service(FakeRetriever([retrieved(TRACK, 0.9)]), generator)
+
+    events = [e async for e in chat.stream("when?")]
+
+    *deltas, done = events
+    assert [d.text for d in deltas if isinstance(d, AnswerDelta)] == ["It takes ", "3 days."]
+    assert isinstance(done, ChatDone)
+    assert done.response.answer == "It takes 3 days."
+    assert done.response.mode == "rag"
+    assert done.cache_hit is False
+
+
+async def test_cited_faqs_become_the_sources() -> None:
+    generator = FakeGenerator(
+        mode="rag", result=GeneratedAnswer(text="t", mode="rag", cited_faq_ids=(2,))
+    )
+    retriever = FakeRetriever([retrieved(TRACK, 0.9), retrieved(DELIVERY, 0.6)])
+    response = await service(retriever, generator).answer("q")
+    assert [s.faq.id for s in response.sources] == [2]
+
+
+async def test_unknown_citations_keep_all_sources() -> None:
+    generator = FakeGenerator(
+        mode="rag", result=GeneratedAnswer(text="t", mode="rag", cited_faq_ids=(99,))
+    )
+    retriever = FakeRetriever([retrieved(TRACK, 0.9), retrieved(DELIVERY, 0.6)])
+    response = await service(retriever, generator).answer("q")
+    assert [s.faq.id for s in response.sources] == [1, 2]
+
+
+async def test_declined_answer_becomes_suggestions() -> None:
+    generator = FakeGenerator(
+        mode="rag", result=GeneratedAnswer(text="no", mode="rag", declined=True)
+    )
+    retriever = FakeRetriever([retrieved(TRACK, 0.9), retrieved(DELIVERY, 0.6)])
+    response = await service(retriever, generator).answer("q")
+    assert response.is_fallback is True
+    assert response.answer == LOW_CONFIDENCE_ANSWER
+    assert response.suggestions == (TRACK.question, DELIVERY.question)
+    assert response.confidence == 0.9
+
+
+async def test_degraded_answer_is_not_cached() -> None:
+    # RAG generator that had to fall back to extractive (provider down).
+    generator = FakeGenerator(mode="rag", result=GeneratedAnswer(text="curated", mode="extractive"))
+    cache = DictCache()
+    retriever = FakeRetriever([retrieved(TRACK, 0.9)])
+    chat = service(retriever, generator, cache=cache)
+    await chat.answer("q")
+    await chat.answer("q")
+    assert cache.writes == []
+    assert len(retriever.calls) == 2  # the LLM gets another chance next time
+
+
+async def test_cache_hit_streams_no_deltas() -> None:
+    generator = FakeGenerator(
+        deltas=["x"], mode="rag", result=GeneratedAnswer(text="x", mode="rag")
+    )
+    chat = service(FakeRetriever([retrieved(TRACK, 0.9)]), generator)
+    await chat.answer("q")
+    events = [e async for e in chat.stream("q")]
+    assert len(events) == 1
+    assert isinstance(events[0], ChatDone)
+    assert events[0].cache_hit is True

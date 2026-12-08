@@ -40,7 +40,18 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Optional local LLM for the RAG layer. Starts only with the "llm" profile:
+  #   make llm-up && make llm-pull model=<name>   (then set APP_LLM_PROVIDER=ollama)
+  # Not published on the host: the backend reaches it at http://ollama:11434.
+  ollama:
+    image: ollama/ollama:0.40.21
+    profiles: ["llm"]
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
 volumes:
+  ollama_models:
   backend_venv:
   uv_cache:
   model_cache:

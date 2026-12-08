@@ -1,12 +1,13 @@
 """Hand-written test doubles for the domain Protocols."""
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
 
 from app.domain.models import (
+    AnswerDelta,
     AnswerMode,
     Faq,
     FaqCategory,
@@ -14,6 +15,8 @@ from app.domain.models import (
     RetrievedFaq,
     faq_fingerprint,
 )
+from app.generation.llm_clients.base import LlmChunk, LlmError
+from app.generation.prompts import ChatTurn
 
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -105,18 +108,63 @@ class FakeRetriever:
 
 
 class FakeGenerator:
-    """Echoes the top source with a recognizable prefix."""
+    """Echoes the top source with a recognizable prefix; can script deltas and the result."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        deltas: Sequence[str] = (),
+        result: GeneratedAnswer | None = None,
+        mode: AnswerMode = "extractive",
+    ) -> None:
         self.calls: list[tuple[str, int]] = []
+        self._deltas = deltas
+        self._result = result
+        self._mode = mode
 
     @property
     def mode(self) -> AnswerMode:
-        return "extractive"
+        return self._mode
 
-    async def generate(self, query: str, sources: Sequence[RetrievedFaq]) -> GeneratedAnswer:
+    async def stream(
+        self, query: str, sources: Sequence[RetrievedFaq]
+    ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
         self.calls.append((query, len(sources)))
-        return GeneratedAnswer(text=f"generated:{sources[0].faq.id}", mode=self.mode)
+        for text in self._deltas:
+            yield AnswerDelta(text=text)
+        yield self._result or GeneratedAnswer(text=f"generated:{sources[0].faq.id}", mode=self.mode)
+
+
+class FakeLlmClient:
+    """Streams scripted chunks; can fail before or after some output."""
+
+    def __init__(
+        self,
+        chunks: Sequence[LlmChunk] = (),
+        fail_after: int | None = None,
+    ) -> None:
+        self._chunks = chunks
+        self._fail_after = fail_after
+        self.received: list[list[ChatTurn]] = []
+        self.closed = False
+
+    @property
+    def name(self) -> str:
+        return "fake-llm"
+
+    async def stream_chat(
+        self, messages: Sequence[ChatTurn], *, max_tokens: int, temperature: float
+    ) -> AsyncIterator[LlmChunk]:
+        self.received.append(list(messages))
+        for index, chunk in enumerate(self._chunks):
+            if self._fail_after is not None and index >= self._fail_after:
+                break
+            yield chunk
+        if self._fail_after is not None:
+            msg = "fake provider outage"
+            raise LlmError(msg)
+
+    async def aclose(self) -> None:
+        self.closed = True
 
 
 class DictCache:

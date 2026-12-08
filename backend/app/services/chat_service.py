@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import time
+from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -10,13 +11,21 @@ from pydantic import ValidationError
 from app.core.exceptions import CacheError
 from app.core.logging import get_logger
 from app.domain.interfaces import AnswerGenerator, Cache, IndexedRetriever
-from app.domain.models import ChatResponse, RetrievedFaq
+from app.domain.models import AnswerDelta, ChatResponse, GeneratedAnswer, RetrievedFaq
 from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 
 logger = get_logger(__name__)
 
 CACHE_KEY_PREFIX = "chat:v1"
 CACHE_KEY_HASH_CHARS = 32
+
+
+@dataclass(frozen=True, slots=True)
+class ChatDone:
+    """The final, complete reply (always the last event of a chat stream)."""
+
+    response: ChatResponse
+    cache_hit: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +67,19 @@ class ChatService:
         self._cache_ttl = cache_ttl_seconds
 
     async def answer(self, message: str) -> ChatResponse:
-        """Answer one user message, from the cache when possible."""
+        """Answer one user message (the non-streaming view of ``stream``)."""
+        async for event in self.stream(message):
+            if isinstance(event, ChatDone):
+                return event.response
+        msg = "chat stream ended without a final answer"  # pragma: no cover - stream contract
+        raise RuntimeError(msg)  # pragma: no cover
+
+    async def stream(self, message: str) -> AsyncIterator[AnswerDelta | ChatDone]:
+        """Yield the answer as it is written, then exactly one ``ChatDone``.
+
+        ``ChatDone.response`` is authoritative: if the LLM failed half-way and
+        the service fell back, its text replaces whatever was streamed.
+        """
         started = time.perf_counter()
         key = self._cache_key(message)
         response = await self._cached(key)
@@ -70,10 +91,21 @@ class ChatService:
             results = await asyncio.to_thread(
                 self._retriever.retrieve, message, self._policy.retrieval_k
             )
-            response = await self._respond(message, results)
-            await self._store(key, response)
-
-        top_faq_id = response.sources[0].faq.id if response.sources else None
+            best = results[0] if results else None
+            if best is not None and best.score >= self._policy.confidence_threshold:
+                sources = results[: self._policy.top_k]
+                generated: GeneratedAnswer | None = None
+                async for event in self._generator.stream(message, sources):
+                    if isinstance(event, AnswerDelta):
+                        yield event
+                    else:
+                        generated = event
+                response = self._compose(generated, results, sources)
+            else:
+                response = self._fallback(results)
+            # A degraded answer (LLM down -> extractive) is not cached: retry the LLM next time.
+            if response.mode == self._generator.mode:
+                await self._store(key, response)
 
         logger.info(
             "chat_answered",
@@ -81,30 +113,41 @@ class ChatService:
             mode=response.mode,
             is_fallback=response.is_fallback,
             top_score=response.confidence,
-            top_faq_id=top_faq_id,
+            top_faq_id=response.sources[0].faq.id if response.sources else None,
+            source_count=len(response.sources),
             suggestion_count=len(response.suggestions),
             cache_hit=cache_hit,
             message_chars=len(message),
             latency_ms=round((time.perf_counter() - started) * 1000, 2),
         )
-        return response
+        yield ChatDone(response=response, cache_hit=cache_hit)
 
     # ---------------------------------------------------------------- policy
 
-    async def _respond(self, message: str, results: list[RetrievedFaq]) -> ChatResponse:
-        best = results[0] if results else None
-        if best is not None and best.score >= self._policy.confidence_threshold:
-            sources = results[: self._policy.top_k]
-            generated = await self._generator.generate(message, sources)
-            return ChatResponse(
-                answer=generated.text,
-                confidence=best.score,
-                sources=tuple(sources),
-                suggestions=(),
-                is_fallback=False,
-                mode=generated.mode,
-            )
-        return self._fallback(results)
+    def _compose(
+        self,
+        generated: GeneratedAnswer | None,
+        results: list[RetrievedFaq],
+        sources: list[RetrievedFaq],
+    ) -> ChatResponse:
+        if generated is None:  # pragma: no cover - generators always end with an answer
+            msg = "answer generator ended without a final answer"
+            raise RuntimeError(msg)
+        if generated.declined:
+            # The LLM read the FAQs and found no answer: offer suggestions, don't guess.
+            return self._fallback(results)
+        shown = sources
+        if generated.cited_faq_ids is not None:
+            cited = set(generated.cited_faq_ids)
+            shown = [s for s in sources if s.faq.id in cited] or sources
+        return ChatResponse(
+            answer=generated.text,
+            confidence=results[0].score,
+            sources=tuple(shown),
+            suggestions=(),
+            is_fallback=False,
+            mode=generated.mode,
+        )
 
     def _fallback(self, results: list[RetrievedFaq]) -> ChatResponse:
         """Don't guess: say so, and offer the closest questions as "Did you mean…?"."""

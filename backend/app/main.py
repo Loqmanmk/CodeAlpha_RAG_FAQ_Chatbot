@@ -61,6 +61,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         mode=resources.generator.mode,
         spacy_model=settings.spacy_model,
         embedding_model=settings.embedding_model if settings.retriever != "tfidf" else None,
+        llm_provider=settings.llm_provider,
+        llm_model=settings.llm_model,
         cache="redis" if settings.cache_url.startswith("redis") else "memory",
         load_ms=round((time.perf_counter() - started) * 1000, 1),
     )
@@ -70,6 +72,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         app.state.ready = False
         await resources.cache.close()
+        if resources.llm_client is not None:
+            await resources.llm_client.aclose()
         resources.engine.dispose()
         logger.info("shutdown")
 

@@ -529,6 +529,7 @@ dependencies = [
     { name = "en-core-web-sm" },
     { name = "faiss-cpu" },
     { name = "fastapi" },
+    { name = "httpx2" },
     { name = "limits" },
     { name = "numpy" },
     { name = "pydantic" },
@@ -549,7 +550,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "black" },
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pip-audit" },
     { name = "pytest" },
@@ -564,6 +564,7 @@ requires-dist = [
     { name = "en-core-web-sm", url = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl" },
     { name = "faiss-cpu", specifier = "==1.16.1" },
     { name = "fastapi", specifier = "==0.165.2" },
+    { name = "httpx2", specifier = "==2.18.0" },
     { name = "limits", specifier = "==5.8.0" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pydantic", specifier = "==2.14.4" },
@@ -583,7 +584,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "black", specifier = "==26.12.0" },
-    { name = "httpx2", specifier = "==2.18.0" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pip-audit", specifier = "==2.10.1" },
     { name = "pytest", specifier = "==9.2.0" },

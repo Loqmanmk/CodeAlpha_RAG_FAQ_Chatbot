@@ -58,6 +58,8 @@ $tasks = [ordered]@{
     }
     "nlp"            = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.nlp", $Text) }
     "eval"           = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.eval") }
+    "llm-up"         = { Invoke-Step @("docker", "compose", "--profile", "llm", "up", "-d", "--build") }
+    "llm-pull"       = { Assert-Pkg; Invoke-Step @("docker", "compose", "--profile", "llm", "exec", "ollama", "ollama", "pull", $Pkg) }
     "admin-credentials" = { Invoke-Step @("docker", "compose", "run", "--rm", "--no-deps", "backend", "uv", "run", "--frozen", "python", "-m", "app.tools.admin_credentials") }
     "lock"           = { Invoke-Backend "uv lock"; Invoke-Frontend "pnpm install" }
     "add-py"         = { Assert-Pkg; Invoke-Backend "uv add $Pkg" }

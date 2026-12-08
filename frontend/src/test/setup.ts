@@ -27,6 +27,8 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 
 afterEach(() => {
   cleanup();
+  // Undo setOnline(): drop the own property so the real (prototype) getter is used again.
+  Reflect.deleteProperty(navigator, "onLine");
   vi.unstubAllGlobals();
   vi.useRealTimers();
   localStorage.clear();
