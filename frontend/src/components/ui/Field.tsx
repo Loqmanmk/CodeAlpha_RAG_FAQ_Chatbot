@@ -9,7 +9,7 @@ import {
 import { cx } from "./cx.ts";
 
 const CONTROL =
-  "w-full rounded-control border bg-surface-raised px-3 text-body text-fg placeholder:text-fg-muted " +
+  "w-full rounded-control border-2 bg-surface-raised px-3 text-body text-fg placeholder:text-fg-muted " +
   "transition-colors duration-150 focus:border-accent focus:outline-none " +
   "aria-invalid:border-danger";
 
@@ -66,7 +66,7 @@ export function TextField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cx(CONTROL, "h-10 border-border-strong", className)}
+          className={cx(CONTROL, "h-10 border-ink", className)}
           {...props}
         />
       )}
@@ -88,7 +88,7 @@ export function TextAreaField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cx(CONTROL, "min-h-32 resize-y border-border-strong py-2", className)}
+          className={cx(CONTROL, "min-h-32 resize-y border-ink py-2", className)}
           {...props}
         />
       )}
@@ -111,7 +111,7 @@ export function SelectField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={cx(CONTROL, "h-10 border-border-strong", className)}
+          className={cx(CONTROL, "h-10 border-ink", className)}
           {...props}
         >
           {children}

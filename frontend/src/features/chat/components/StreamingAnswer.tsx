@@ -6,9 +6,9 @@ import { BotAvatar } from "./BotAvatar.tsx";
  */
 export function StreamingAnswer({ text }: { text: string }) {
   return (
-    <div className="flex animate-enter items-start gap-3">
-      <BotAvatar />
-      <div className="max-w-[90%] rounded-bubble rounded-tl-sm border border-border bg-surface-raised px-4 py-3 shadow-raised sm:max-w-[85%]">
+    <div className="flex items-start gap-2.5 sm:gap-3">
+      <BotAvatar mood="talking" />
+      <div className="sticker max-w-[90%] rounded-bubble rounded-tl-sm bg-surface-raised px-4 py-3 sm:max-w-[85%]">
         <span role="status" className="sr-only">
           The assistant is writing an answer
         </span>

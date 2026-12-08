@@ -22,16 +22,6 @@ function Icon({ children, className = "size-5", ...props }: IconProps) {
   );
 }
 
-export function LogoMark({ className = "size-8" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" className={className}>
-      <rect width="32" height="32" rx="8" className="fill-accent" />
-      <path d="M16 7 25 16 16 25 7 16Z" className="fill-accent-fg" />
-      <path d="M16 12 20 16 16 20 12 16Z" className="fill-accent" />
-    </svg>
-  );
-}
-
 export const SendIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M5 12h13M13 6l6 6-6 6" />

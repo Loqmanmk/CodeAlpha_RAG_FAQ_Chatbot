@@ -21,7 +21,7 @@ export function FaqList({ faqs, loading, error, onRetry, onEdit, onDelete }: Faq
     return (
       <div
         role="alert"
-        className="flex flex-col items-center gap-3 rounded-bubble border border-danger/30 bg-danger-soft px-6 py-10 text-center"
+        className="flex flex-col items-center gap-3 sticker rounded-bubble bg-danger-soft px-6 py-10 text-center"
       >
         <AlertIcon className="size-6 text-danger" />
         <p className="text-body">{error.message}</p>
@@ -38,7 +38,7 @@ export function FaqList({ faqs, loading, error, onRetry, onEdit, onDelete }: Faq
       <ul
         aria-busy="true"
         aria-label="Loading FAQs"
-        className="divide-y divide-border rounded-bubble border border-border bg-surface-raised"
+        className="sticker divide-y-2 divide-border rounded-bubble bg-surface-raised"
       >
         {Array.from({ length: SKELETON_ROWS }, (_, i) => (
           <li key={i} className="space-y-2 px-4 py-4">
@@ -52,7 +52,7 @@ export function FaqList({ faqs, loading, error, onRetry, onEdit, onDelete }: Faq
 
   if (!faqs || faqs.length === 0) {
     return (
-      <div className="rounded-bubble border border-dashed border-border-strong px-6 py-12 text-center">
+      <div className="rounded-bubble border-2 border-dashed border-border-strong bg-surface-raised px-6 py-12 text-center">
         <p className="text-body font-medium">No FAQs match your search</p>
         <p className="mt-1 text-small text-fg-muted">
           Try other words, or clear the category filter.
@@ -64,7 +64,7 @@ export function FaqList({ faqs, loading, error, onRetry, onEdit, onDelete }: Faq
   return (
     <ul
       aria-label="FAQs"
-      className="divide-y divide-border overflow-hidden rounded-bubble border border-border bg-surface-raised shadow-raised"
+      className="sticker divide-y-2 divide-border overflow-hidden rounded-bubble bg-surface-raised"
     >
       {faqs.map((faq) => (
         <li key={faq.id} className="grid gap-3 px-4 py-4 md:grid-cols-[1fr_auto] md:items-center">

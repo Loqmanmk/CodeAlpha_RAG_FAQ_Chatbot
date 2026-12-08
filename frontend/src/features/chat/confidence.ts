@@ -26,3 +26,9 @@ export function filledDots(score: number): number {
 export function asPercent(score: number): string {
   return `${String(Math.round(score * 100))}%`;
 }
+
+/** How Boxy looks next to a reply: pleased when sure, puzzled when it must guess. */
+export function replyMood(isFallback: boolean, score: number): "happy" | "idle" | "unsure" {
+  if (isFallback) return "unsure";
+  return confidenceLevel(score) === "possible" ? "idle" : "happy";
+}

@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router";
 
 import { Button } from "../../components/ui/Button.tsx";
 import { TextField } from "../../components/ui/Field.tsx";
-import { LogoMark } from "../../components/ui/icons.tsx";
+import { Boxy } from "../../components/ui/Boxy.tsx";
 import { useLogin, useSession } from "./hooks.ts";
 
 export function AdminLoginPage() {
@@ -35,11 +35,13 @@ export function AdminLoginPage() {
   };
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-surface px-4 text-fg">
-      <div className="w-full max-w-sm animate-enter rounded-bubble border border-border bg-surface-raised p-6 shadow-raised sm:p-8">
+    <main className="bg-paper grid min-h-dvh place-items-center px-4 text-fg">
+      <div className="sticker w-full max-w-sm animate-pop rounded-bubble bg-surface-raised p-6 sm:p-8">
         <div className="mb-6 flex flex-col items-center text-center">
-          <LogoMark className="size-10" />
-          <h1 className="mt-4 text-heading font-semibold tracking-tight">Admin sign in</h1>
+          <Boxy className="size-20" />
+          <h1 className="mt-3 font-display text-heading font-semibold tracking-tight">
+            Admin sign in
+          </h1>
           <p className="mt-1 text-small text-fg-muted">Manage the answers the assistant gives.</p>
         </div>
         <form noValidate onSubmit={onSubmit} className="space-y-4">

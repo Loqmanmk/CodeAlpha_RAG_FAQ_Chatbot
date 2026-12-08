@@ -2,6 +2,7 @@ import type { ChatResponse } from "../../../api/schemas.ts";
 import { Button } from "../../../components/ui/Button.tsx";
 import { CopyIcon, DocumentIcon } from "../../../components/ui/icons.tsx";
 import { useToast } from "../../../components/ui/useToast.ts";
+import { replyMood } from "../confidence.ts";
 import { CATEGORY_LABELS } from "../content.ts";
 import { BotAvatar } from "./BotAvatar.tsx";
 import { ConfidenceMeter } from "./ConfidenceMeter.tsx";
@@ -40,11 +41,11 @@ export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
   };
 
   return (
-    <div className="flex animate-enter items-start gap-3">
-      <BotAvatar />
+    <div className="flex items-start gap-2.5 sm:gap-3">
+      <BotAvatar mood={replyMood(response.is_fallback, response.confidence)} />
       <article
         aria-label="Assistant"
-        className="min-w-0 max-w-[90%] space-y-3 rounded-bubble rounded-tl-sm border border-border bg-surface-raised px-4 py-3 shadow-raised sm:max-w-[85%]"
+        className="sticker min-w-0 max-w-[90%] animate-pop space-y-3 rounded-bubble rounded-tl-sm bg-surface-raised px-4 py-3 sm:max-w-[85%]"
       >
         <p className="whitespace-pre-line text-body text-fg">{response.answer}</p>
 
@@ -58,24 +59,28 @@ export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
         ) : (
           best && (
             <>
-              <footer className="flex items-start justify-between gap-3 border-t border-border pt-3">
-                <div className="min-w-0 space-y-1">
+              <footer className="flex items-start justify-between gap-3 border-t-2 border-dashed border-border-strong pt-3">
+                <div className="min-w-0 space-y-1.5">
                   {isRag && (
-                    <p className="text-caption font-medium text-accent-strong">
+                    <p className="text-caption font-semibold text-accent-strong">
                       Written by AI from {sourceCountLabel(response.sources.length)}
                     </p>
                   )}
                   <ul aria-label={isRag ? "Sources" : "Source"} className="space-y-1">
                     {(isRag ? response.sources : [best]).map((source) => (
-                      <li key={source.id} className="flex items-center gap-1.5 text-small text-fg">
+                      <li
+                        key={source.id}
+                        className="flex items-center gap-1.5 text-small font-medium text-fg"
+                      >
                         <DocumentIcon className="size-4 shrink-0 text-fg-muted" />
                         <span className="truncate">{source.question}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="flex flex-wrap items-center gap-x-2 text-caption text-fg-muted">
-                    <span>{CATEGORY_LABELS[best.category]}</span>
-                    <span aria-hidden="true">·</span>
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
+                    <span className="rounded-full bg-surface-sunken px-2 py-0.5 font-medium text-fg">
+                      {CATEGORY_LABELS[best.category]}
+                    </span>
                     <ConfidenceMeter score={response.confidence} />
                   </p>
                 </div>

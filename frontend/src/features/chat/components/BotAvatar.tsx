@@ -1,5 +1,6 @@
-import { LogoMark } from "../../../components/ui/icons.tsx";
+import { Boxy, type BoxyMood } from "../../../components/ui/Boxy.tsx";
 
-export function BotAvatar() {
-  return <LogoMark className="mt-1 size-7 shrink-0" />;
+/** Boxy beside each reply, in the mood that matches it. */
+export function BotAvatar({ mood = "idle" }: { mood?: BoxyMood }) {
+  return <Boxy mood={mood} className="-mt-1 size-11 sm:size-12" />;
 }

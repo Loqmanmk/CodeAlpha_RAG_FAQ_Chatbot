@@ -45,7 +45,7 @@ function FaqManager({ username }: { username: string }) {
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-heading font-semibold tracking-tight">FAQs</h1>
+            <h1 className="font-display text-heading font-semibold tracking-tight">FAQs</h1>
             <p className="text-small text-fg-muted" aria-live="polite">
               {faqs.data ? `${String(faqs.data.length)} shown` : " "}
             </p>
@@ -74,7 +74,7 @@ function FaqManager({ username }: { username: string }) {
               setSearch(e.target.value);
             }}
             placeholder="Search questions, answers or tags…"
-            className="h-10 rounded-control border border-border-strong bg-surface-raised px-3 text-body placeholder:text-fg-muted focus:border-accent focus:outline-none"
+            className="h-10 rounded-control border-2 border-ink bg-surface-raised px-3 text-body placeholder:text-fg-muted focus:border-accent focus:outline-none"
           />
           <label className="sr-only" htmlFor="faq-category">
             Filter by category
@@ -85,7 +85,7 @@ function FaqManager({ username }: { username: string }) {
             onChange={(e) => {
               setCategory(e.target.value as FaqCategory | "");
             }}
-            className="h-10 rounded-control border border-border-strong bg-surface-raised px-3 text-body focus:border-accent focus:outline-none"
+            className="h-10 rounded-control border-2 border-ink bg-surface-raised px-3 text-body focus:border-accent focus:outline-none"
           >
             <option value="">All categories</option>
             {FAQ_CATEGORIES.map((value) => (

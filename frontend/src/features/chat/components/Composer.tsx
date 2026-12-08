@@ -39,9 +39,9 @@ export function Composer({ onSend, busy, offline, ref }: ComposerProps) {
         event.preventDefault();
         submit();
       }}
-      className="mx-auto w-full max-w-chat px-4 pb-4 pt-2 sm:px-6"
+      className="mx-auto w-full max-w-chat px-4 pb-4 pt-3 sm:px-6"
     >
-      <div className="flex items-end gap-2 rounded-bubble border border-border-strong bg-surface-raised p-2 shadow-raised transition-colors duration-150 focus-within:border-accent">
+      <div className="sticker flex items-end gap-2 rounded-bubble bg-surface-raised p-2 transition-shadow duration-150 focus-within:border-accent focus-within:shadow-lifted">
         <label htmlFor={inputId} className="sr-only">
           Your question
         </label>

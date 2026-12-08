@@ -32,7 +32,7 @@ export function ChatPage() {
     <div className="flex h-dvh flex-col bg-surface text-fg">
       <ChatHeader onNewChat={newChat} canReset={messages.length > 0} />
       {!online && <OfflineBanner />}
-      <main className="flex-1 overflow-y-auto">
+      <main className="bg-paper flex-1 overflow-y-auto">
         {messages.length === 0 && !isSending ? (
           <div className="mx-auto max-w-chat px-4 sm:px-6">
             <EmptyState onAsk={ask} />
@@ -47,7 +47,7 @@ export function ChatPage() {
           />
         )}
       </main>
-      <div className="shrink-0 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
+      <div className="shrink-0 border-t-2 border-ink bg-surface pb-[env(safe-area-inset-bottom)]">
         <Composer ref={input} onSend={send} busy={isSending} offline={!online} />
       </div>
     </div>

@@ -15,9 +15,9 @@ export function FeedbackSummaryCard() {
   return (
     <section
       aria-labelledby="feedback-title"
-      className="rounded-bubble border border-border bg-surface-raised p-5 shadow-raised"
+      className="sticker rounded-bubble bg-surface-raised p-5"
     >
-      <h2 id="feedback-title" className="text-small font-semibold text-fg">
+      <h2 id="feedback-title" className="font-display text-body font-semibold text-fg">
         Answer feedback
       </h2>
 

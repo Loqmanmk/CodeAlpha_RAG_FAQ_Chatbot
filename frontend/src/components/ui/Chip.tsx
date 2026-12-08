@@ -2,16 +2,15 @@ import type { ButtonHTMLAttributes } from "react";
 
 import { cx } from "./cx.ts";
 
-/** A pill-shaped button for suggested questions. */
+/** A sticker-style pill for suggested questions: lifts on hover, presses in on click. */
 export function Chip({ className, ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
       className={cx(
-        "cursor-pointer rounded-full border border-border bg-surface-raised px-3 py-1.5",
-        "text-left text-small text-accent-strong",
-        "transition-colors duration-150 ease-out-soft",
-        "hover:border-accent hover:bg-accent-soft",
+        "sticker sticker-press cursor-pointer rounded-full bg-surface-raised px-3.5 py-1.5",
+        "text-left text-small font-medium text-fg",
+        "hover:bg-accent-soft",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}

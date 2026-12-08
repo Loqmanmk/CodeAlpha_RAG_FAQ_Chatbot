@@ -5,10 +5,11 @@ import { cx } from "./cx.ts";
 type Variant = "primary" | "secondary" | "ghost";
 type Size = "md" | "icon";
 
+// Primary and secondary are pressable stickers; ghost stays flat for quiet toolbar actions.
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:bg-accent-hover shadow-raised",
-  secondary: "bg-surface-raised text-fg border border-border hover:border-border-strong",
-  ghost: "text-fg-muted hover:text-fg hover:bg-surface-sunken",
+  primary: "sticker sticker-press bg-accent text-accent-fg hover:bg-accent-hover",
+  secondary: "sticker sticker-press bg-surface-raised text-fg hover:bg-surface-sunken",
+  ghost: "text-fg-muted transition-colors duration-150 hover:bg-surface-sunken hover:text-fg",
 };
 
 const SIZES: Record<Size, string> = {
@@ -32,8 +33,7 @@ export function Button({
     <button
       type={type}
       className={cx(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control font-medium",
-        "transition-colors duration-150 ease-out-soft",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control font-semibold",
         "disabled:cursor-not-allowed disabled:opacity-50",
         VARIANTS[variant],
         SIZES[size],

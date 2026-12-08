@@ -1,8 +1,14 @@
 /*
  * Design tokens: the only place raw values live.
  *
- * Colours are OKLCH. Every text/background pair used in the UI was checked
- * for WCAG 2.2 AA contrast (>= 4.5:1) in both themes; the lowest is 5.4:1.
+ * Identity: "Boxy", a cardboard parcel who answers questions. Cream paper,
+ * chunky ink outlines and hard offset "sticker" shadows. Light mode is a
+ * sunny packing table; dark mode is the same table under a desk lamp, with
+ * chalky cream outlines instead of ink.
+ *
+ * Every text/background pair used in the UI meets WCAG 2.2 AA (>= 4.5:1) in
+ * both themes. Cardboard and coral are only used for the mascot and
+ * decoration, never for text.
  * Theme: follows the OS by default; [data-theme] (set by theme-init.js and
  * the toggle) forces light or dark.
  */
@@ -10,82 +16,121 @@
 :root {
   color-scheme: light;
 
-  --surface: oklch(0.985 0.004 85);
-  --surface-raised: oklch(1 0 0);
-  --surface-sunken: oklch(0.965 0.006 85);
-  --fg: oklch(0.22 0.012 260);
-  --fg-muted: oklch(0.47 0.014 260);
-  --border: oklch(0.9 0.008 85);
-  --border-strong: oklch(0.8 0.01 85);
+  --surface: #fff6d6;
+  --surface-raised: #ffffff;
+  --surface-sunken: #fbeab4;
+  --fg: #2b1d0e;
+  --fg-muted: #6b5535;
+  --border: #ead7a4;
+  --border-strong: #c9ae74;
+  /* Sticker outlines and their hard shadows. */
+  --ink: #2b1d0e;
+  --dots: #f1dfa6;
 
-  --accent: oklch(0.5 0.095 190);
-  --accent-hover: oklch(0.44 0.09 190);
-  --accent-fg: oklch(1 0 0);
-  --accent-soft: oklch(0.955 0.028 190);
-  --accent-strong: oklch(0.42 0.08 190);
+  --accent: #1f6f68;
+  --accent-hover: #185a54;
+  --accent-fg: #ffffff;
+  --accent-soft: #d5f0ec;
+  --accent-strong: #175952;
 
-  --success: oklch(0.48 0.12 155);
-  --warning: oklch(0.5 0.11 65);
-  --warning-soft: oklch(0.97 0.035 85);
-  --danger: oklch(0.5 0.17 27);
-  --danger-soft: oklch(0.97 0.025 25);
+  /* The user's own bubble: ink on cream reads as "you". */
+  --bubble-user: #2b1d0e;
+  --bubble-user-fg: #fff6d6;
 
-  --shadow-raised: 0 1px 2px oklch(0.22 0.01 260 / 0.06), 0 1px 3px oklch(0.22 0.01 260 / 0.08);
-  --shadow-overlay: 0 8px 24px oklch(0.22 0.01 260 / 0.14), 0 2px 6px oklch(0.22 0.01 260 / 0.08);
+  /* Mascot palette (decoration only). */
+  --cardboard: #e8a33d;
+  --cardboard-dark: #c47f22;
+  --tape: #4fb3a9;
+  --blush: #f26b5b;
+
+  --success: #2f7a3e;
+  --warning: #8a5a00;
+  --warning-soft: #fdebc0;
+  --danger: #b3261e;
+  --danger-soft: #fde2dc;
+
+  --shadow-raised: 3px 3px 0 var(--ink);
+  --shadow-pressed: 1px 1px 0 var(--ink);
+  --shadow-lifted: 5px 5px 0 var(--ink);
+  --shadow-overlay: 6px 6px 0 var(--ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --surface: oklch(0.17 0.012 250);
-    --surface-raised: oklch(0.215 0.013 250);
-    --surface-sunken: oklch(0.145 0.01 250);
-    --fg: oklch(0.95 0.006 85);
-    --fg-muted: oklch(0.74 0.012 250);
-    --border: oklch(0.29 0.012 250);
-    --border-strong: oklch(0.38 0.014 250);
+    --surface: #1d150b;
+    --surface-raised: #2a1f12;
+    --surface-sunken: #160f07;
+    --fg: #fff1cf;
+    --fg-muted: #d2bd93;
+    --border: #45351e;
+    --border-strong: #6b5533;
+    --ink: #f3dfb0;
+    --dots: #2a1f12;
 
-    --accent: oklch(0.74 0.11 185);
-    --accent-hover: oklch(0.8 0.1 185);
-    --accent-fg: oklch(0.17 0.02 200);
-    --accent-soft: oklch(0.3 0.045 190);
-    --accent-strong: oklch(0.84 0.09 185);
+    --accent: #6fd3c8;
+    --accent-hover: #8fe0d7;
+    --accent-fg: #10241f;
+    --accent-soft: #1f3a35;
+    --accent-strong: #8fe0d7;
 
-    --success: oklch(0.76 0.14 155);
-    --warning: oklch(0.8 0.12 80);
-    --warning-soft: oklch(0.27 0.04 75);
-    --danger: oklch(0.72 0.15 25);
-    --danger-soft: oklch(0.27 0.05 25);
+    --bubble-user: #f3dfb0;
+    --bubble-user-fg: #2b1d0e;
 
-    --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.3), 0 1px 3px oklch(0 0 0 / 0.25);
-    --shadow-overlay: 0 8px 24px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.3);
+    --cardboard: #e8a33d;
+    --cardboard-dark: #b06f18;
+    --tape: #4fb3a9;
+    --blush: #f26b5b;
+
+    --success: #7fd68f;
+    --warning: #f2c46b;
+    --warning-soft: #3a2a0e;
+    --danger: #ff9a8a;
+    --danger-soft: #3d1c16;
+
+    --shadow-raised: 3px 3px 0 var(--ink);
+    --shadow-pressed: 1px 1px 0 var(--ink);
+    --shadow-lifted: 5px 5px 0 var(--ink);
+    --shadow-overlay: 6px 6px 0 var(--ink);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface: oklch(0.17 0.012 250);
-  --surface-raised: oklch(0.215 0.013 250);
-  --surface-sunken: oklch(0.145 0.01 250);
-  --fg: oklch(0.95 0.006 85);
-  --fg-muted: oklch(0.74 0.012 250);
-  --border: oklch(0.29 0.012 250);
-  --border-strong: oklch(0.38 0.014 250);
+  --surface: #1d150b;
+  --surface-raised: #2a1f12;
+  --surface-sunken: #160f07;
+  --fg: #fff1cf;
+  --fg-muted: #d2bd93;
+  --border: #45351e;
+  --border-strong: #6b5533;
+  --ink: #f3dfb0;
+  --dots: #2a1f12;
 
-  --accent: oklch(0.74 0.11 185);
-  --accent-hover: oklch(0.8 0.1 185);
-  --accent-fg: oklch(0.17 0.02 200);
-  --accent-soft: oklch(0.3 0.045 190);
-  --accent-strong: oklch(0.84 0.09 185);
+  --accent: #6fd3c8;
+  --accent-hover: #8fe0d7;
+  --accent-fg: #10241f;
+  --accent-soft: #1f3a35;
+  --accent-strong: #8fe0d7;
 
-  --success: oklch(0.76 0.14 155);
-  --warning: oklch(0.8 0.12 80);
-  --warning-soft: oklch(0.27 0.04 75);
-  --danger: oklch(0.72 0.15 25);
-  --danger-soft: oklch(0.27 0.05 25);
+  --bubble-user: #f3dfb0;
+  --bubble-user-fg: #2b1d0e;
 
-  --shadow-raised: 0 1px 2px oklch(0 0 0 / 0.3), 0 1px 3px oklch(0 0 0 / 0.25);
-  --shadow-overlay: 0 8px 24px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.3);
+  --cardboard: #e8a33d;
+  --cardboard-dark: #b06f18;
+  --tape: #4fb3a9;
+  --blush: #f26b5b;
+
+  --success: #7fd68f;
+  --warning: #f2c46b;
+  --warning-soft: #3a2a0e;
+  --danger: #ff9a8a;
+  --danger-soft: #3d1c16;
+
+  --shadow-raised: 3px 3px 0 var(--ink);
+  --shadow-pressed: 1px 1px 0 var(--ink);
+  --shadow-lifted: 5px 5px 0 var(--ink);
+  --shadow-overlay: 6px 6px 0 var(--ink);
 }

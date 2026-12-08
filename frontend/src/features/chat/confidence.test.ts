@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { asPercent, confidenceLevel, filledDots } from "./confidence.ts";
+import { asPercent, confidenceLevel, filledDots, replyMood } from "./confidence.ts";
 
 describe("confidence", () => {
   it.each([
@@ -23,5 +23,14 @@ describe("confidence", () => {
 
   it("formats a percentage", () => {
     expect(asPercent(0.9234)).toBe("92%");
+  });
+
+  it.each([
+    [false, 0.92, "happy"],
+    [false, 0.6, "happy"],
+    [false, 0.5, "idle"],
+    [true, 0.3, "unsure"],
+  ])("fallback=%s at %f makes Boxy %s", (isFallback, score, mood) => {
+    expect(replyMood(isFallback, score)).toBe(mood);
   });
 });

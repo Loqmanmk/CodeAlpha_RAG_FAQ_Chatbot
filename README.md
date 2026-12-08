@@ -26,7 +26,7 @@ This assistant:
 | **NLP** | A visible spaCy pipeline (clean → lowercase → tokenize → remove punctuation → remove stopwords → lemmatize → normalize) feeding TF-IDF with cosine similarity |
 | **Retrieval** | Hybrid `0.9 × semantic + 0.1 × lexical` (MiniLM + FAISS, TF-IDF), tuned by evaluation |
 | **Evaluation** | Top-1 / Top-3 / MRR on 44 paraphrased questions, plus an answer-policy sweep |
-| **Chat UI** | React 19, design tokens, every state designed, WCAG 2.2 AA (contrast measured), light/dark |
+| **Chat UI** | React 19, design tokens, an animated mascot (Boxy) whose mood follows the answer, every state designed, WCAG 2.2 AA (contrast measured), light/dark |
 | **Admin** | argon2 + JWT in an httpOnly cookie; create/edit/delete re-indexes automatically (Observer pattern) |
 | **RAG (optional)** | Ollama / Groq / OpenAI adapters, prompt-injection defences, citations, SSE streaming, extractive fallback |
 | **Memory & feedback** | Follow-up questions use the last turns (stateless: kept in the cache); 👍/👎 per answer with an admin summary, no user text stored |

@@ -30,12 +30,12 @@ export function Dialog({ open, title, description, onClose, children }: DialogPr
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onClose={onClose}
-      className="m-auto w-[min(100%-2rem,36rem)] rounded-bubble border border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-fg/40 backdrop:backdrop-blur-[2px] open:animate-enter"
+      className="m-auto w-[min(100%-2rem,36rem)] rounded-bubble border-2 border-ink bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] open:animate-pop"
     >
       {open && (
         <div className="space-y-5 p-6">
           <header className="space-y-1">
-            <h2 id={titleId} className="text-title font-semibold">
+            <h2 id={titleId} className="font-display text-title font-semibold">
               {title}
             </h2>
             {description && (

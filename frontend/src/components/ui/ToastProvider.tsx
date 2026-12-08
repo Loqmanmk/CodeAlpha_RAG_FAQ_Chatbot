@@ -35,7 +35,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <p
             key={toast.id}
-            className="animate-toast rounded-control bg-fg px-4 py-2 text-small text-surface shadow-overlay"
+            className="animate-toast rounded-full border-2 border-ink bg-bubble-user px-4 py-2 text-small font-medium text-bubble-user-fg shadow-raised"
           >
             {toast.message}
           </p>
