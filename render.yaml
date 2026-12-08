@@ -1,0 +1,30 @@
+# Alternative backend host: Render Blueprint (New > Blueprint, pick this repository).
+# The free plan (512 MB) is too small for PyTorch + the NLP models: use "standard" (2 GB) or more.
+# Secrets marked `sync: false` are asked for when the Blueprint is created.
+services:
+  - type: web
+    name: faq-assistant-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: standard
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: APP_ENVIRONMENT
+        value: production
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: APP_CORS_ORIGINS # your Vercel URL, e.g. https://faq-assistant.vercel.app
+        sync: false
+      - key: APP_ADMIN_USERNAME
+        sync: false
+      - key: APP_ADMIN_PASSWORD_HASH # from `make admin-credentials`
+        sync: false
+      - key: APP_JWT_SECRET
+        sync: false
+    disk: # keeps the SQLite database (admin edits) across deploys
+      name: faq-data
+      mountPath: /data
+      sizeGB: 1
