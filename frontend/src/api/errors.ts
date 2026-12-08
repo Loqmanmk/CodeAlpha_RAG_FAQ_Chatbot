@@ -8,6 +8,7 @@ export type ApiErrorKind =
   | "wrong_credentials"
   | "conflict"
   | "not_found"
+  | "reply_expired"
   | "admin_disabled"
   | "unavailable"
   | "unexpected";
@@ -35,6 +36,7 @@ const NOT_RETRYABLE = new Set<ApiErrorKind>([
   "wrong_credentials",
   "conflict",
   "not_found",
+  "reply_expired",
   "admin_disabled",
 ]);
 
@@ -48,6 +50,7 @@ export const USER_MESSAGES: Record<ApiErrorKind, string> = {
   wrong_credentials: "Wrong username or password.",
   conflict: "A FAQ with this question already exists.",
   not_found: "This FAQ no longer exists. It may have been deleted.",
+  reply_expired: "This answer can no longer be rated.",
   admin_disabled: "The admin panel isn't set up on this server yet.",
   unavailable: "The assistant is starting up. Please try again in a few seconds.",
   unexpected: "We couldn't reach the assistant. Please try again.",
@@ -61,6 +64,7 @@ const KIND_BY_CODE: Record<string, ApiErrorKind> = {
   admin_disabled: "admin_disabled",
   rate_limited: "rate_limited",
   not_found: "not_found",
+  reply_not_found: "reply_expired",
 };
 
 const HTTP_BAD_REQUEST = 400;

@@ -21,6 +21,7 @@ const FAQS: Faq[] = [
   },
 ];
 const SESSION = { username: "admin", role: "admin" };
+const NO_RATINGS = { total: 0, helpful: 0, helpful_rate: null, most_unhelpful: [] };
 const signedIn = () => ({ body: SESSION });
 const signedOut = () => ({
   status: 401,
@@ -89,7 +90,12 @@ describe("access control", () => {
 
 describe("managing FAQs", () => {
   function signedInApi(extra: Parameters<typeof mockApi>[0] = {}) {
-    return mockApi({ "GET /auth/me": signedIn, "GET /faqs": () => ({ body: FAQS }), ...extra });
+    return mockApi({
+      "GET /auth/me": signedIn,
+      "GET /faqs": () => ({ body: FAQS }),
+      "GET /feedback/summary": () => ({ body: NO_RATINGS }),
+      ...extra,
+    });
   }
 
   it("lists FAQs with category and tags", async () => {
@@ -257,5 +263,42 @@ describe("managing FAQs", () => {
     await waitFor(() => {
       expect(calls.some((c) => c.path === "/auth/logout")).toBe(true);
     });
+  });
+});
+
+describe("answer feedback summary", () => {
+  it("invites ratings when there are none yet", async () => {
+    mockApi({
+      "GET /auth/me": () => ({ body: SESSION }),
+      "GET /faqs": () => ({ body: FAQS }),
+      "GET /feedback/summary": () => ({ body: NO_RATINGS }),
+    });
+    renderApp("/admin");
+    expect(await screen.findByText(/No ratings yet/)).toBeInTheDocument();
+  });
+
+  it("shows the helpful rate and the FAQs worth rewriting", async () => {
+    mockApi({
+      "GET /auth/me": () => ({ body: SESSION }),
+      "GET /faqs": () => ({ body: FAQS }),
+      "GET /feedback/summary": () => ({
+        body: {
+          total: 40,
+          helpful: 33,
+          helpful_rate: 0.825,
+          most_unhelpful: [
+            { faq_id: 2, question: "What is your return policy?", helpful: 1, unhelpful: 4 },
+            { faq_id: 9, question: null, helpful: 0, unhelpful: 2 },
+          ],
+        },
+      }),
+    });
+    renderApp("/admin");
+
+    const card = within(await screen.findByRole("region", { name: "Answer feedback" }));
+    expect(await card.findByText("83%")).toBeInTheDocument();
+    expect(card.getByText(/40 ratings/)).toBeInTheDocument();
+    expect(card.getByText("What is your return policy?")).toBeInTheDocument();
+    expect(card.getByText("Deleted FAQ #9")).toBeInTheDocument();
   });
 });

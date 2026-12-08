@@ -4,7 +4,13 @@ import time
 from collections.abc import AsyncIterator, Sequence
 
 from app.core.logging import get_logger
-from app.domain.models import AnswerDelta, AnswerMode, GeneratedAnswer, RetrievedFaq
+from app.domain.models import (
+    AnswerDelta,
+    AnswerMode,
+    ConversationTurn,
+    GeneratedAnswer,
+    RetrievedFaq,
+)
 from app.generation.extractive import ExtractiveAnswerGenerator
 from app.generation.llm_clients.base import LlmClient, LlmError
 from app.generation.prompts import (
@@ -45,7 +51,10 @@ class LlmAnswerGenerator:
         return "rag"
 
     async def stream(
-        self, query: str, sources: Sequence[RetrievedFaq]
+        self,
+        query: str,
+        sources: Sequence[RetrievedFaq],
+        history: Sequence[ConversationTurn] = (),
     ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
         """Stream the model's words, then the final, citation-checked answer."""
         started = time.perf_counter()
@@ -54,7 +63,7 @@ class LlmAnswerGenerator:
         completion_tokens: int | None = None
         try:
             async for chunk in self._client.stream_chat(
-                build_messages(query, sources),
+                build_messages(query, sources, history),
                 max_tokens=self._max_tokens,
                 temperature=self._temperature,
             ):

@@ -6,6 +6,8 @@ from app.core.exceptions import CacheError
 from app.domain.models import AnswerDelta, GeneratedAnswer
 from app.services import chat_service as chat_service_module
 from app.services.chat_service import AnswerPolicy, ChatDone, ChatService
+from app.services.conversation import ConversationMemory
+from app.services.feedback_service import ReplyLog
 from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 from tests.fakes import DictCache, FakeGenerator, FakeRetriever, make_faq, retrieved
 
@@ -127,7 +129,10 @@ async def test_second_identical_question_is_served_from_cache() -> None:
     first = await chat.answer("Track my order")
     second = await chat.answer("  track   MY order ")  # same after normalization
 
-    assert first == second
+    assert first.model_copy(update={"message_id": ""}) == second.model_copy(
+        update={"message_id": ""}
+    )
+    assert first.message_id != second.message_id
     assert len(retriever.calls) == 1
     assert cache.writes[0][1] == TTL
 
@@ -306,3 +311,75 @@ async def test_cache_hit_streams_no_deltas() -> None:
     assert len(events) == 1
     assert isinstance(events[0], ChatDone)
     assert events[0].cache_hit is True
+
+
+# ------------------------------------------------------------------ memory + reply ids
+
+
+def with_memory(
+    retriever: FakeRetriever, generator: FakeGenerator | None = None
+) -> tuple[ChatService, ConversationMemory, ReplyLog]:
+    store = DictCache()
+    memory = ConversationMemory(store, max_turns=3, ttl_seconds=60, context_margin=0.1)
+    replies = ReplyLog(store, ttl_seconds=60)
+    chat = ChatService(
+        retriever,
+        generator or FakeGenerator(),
+        POLICY,
+        DictCache(),
+        TTL,
+        memory=memory,
+        replies=replies,
+    )
+    return chat, memory, replies
+
+
+async def test_turns_are_remembered_and_passed_to_the_generator() -> None:
+    generator = FakeGenerator()
+    chat, memory, _ = with_memory(FakeRetriever([retrieved(TRACK, 0.9)]), generator)
+
+    await chat.answer("track my order", session_id="s1")
+    await chat.answer("and the delivery?", session_id="s1")
+
+    turns = await memory.recent("s1")
+    assert [t.question for t in turns] == ["track my order", "and the delivery?"]
+    assert generator.histories[1] == (turns[0],)  # the second answer saw the first turn
+
+
+async def test_sessions_are_separate_and_optional() -> None:
+    generator = FakeGenerator()
+    chat, memory, _ = with_memory(FakeRetriever([retrieved(TRACK, 0.9)]), generator)
+    await chat.answer("track my order", session_id="s1")
+    await chat.answer("and it?", session_id="s2")
+    await chat.answer("and that one?")
+    assert generator.histories[1] == ()
+    assert generator.histories[2] == ()
+    assert await memory.recent(None) == ()
+
+
+async def test_every_reply_is_logged_for_feedback() -> None:
+    chat, _, replies = with_memory(FakeRetriever([retrieved(TRACK, 0.9)]))
+    response = await chat.answer("track my order")
+    record = await replies.find(response.message_id)
+    assert record is not None
+    assert (record.faq_id, record.mode, record.confidence) == (1, "extractive", 0.9)
+
+
+async def test_follow_up_searches_with_the_previous_question() -> None:
+    retriever = FakeRetriever([retrieved(TRACK, 0.9)])
+    chat, _, _ = with_memory(retriever)
+    await chat.answer("can I track my parcel", session_id="s1")
+    await chat.answer("how long does it take?", session_id="s1")
+    queries = [query for query, _ in retriever.calls]
+    assert "can I track my parcel how long does it take?" in queries
+
+
+async def test_rag_cache_key_depends_on_history() -> None:
+    generator = FakeGenerator(mode="rag", result=GeneratedAnswer(text="t", mode="rag"))
+    retriever = FakeRetriever([retrieved(TRACK, 0.9)])
+    chat, _, _ = with_memory(retriever, generator)
+    await chat.answer("I forgot my password", session_id="a")
+    await chat.answer("I forgot my password", session_id="b")  # no history: cache hit
+    await chat.answer("hello there", session_id="a")
+    await chat.answer("I forgot my password", session_id="a")  # same text, new history
+    assert len(generator.calls) == 3

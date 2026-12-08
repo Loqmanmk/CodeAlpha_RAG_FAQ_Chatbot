@@ -4,6 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.domain.models import ConversationTurn
 from app.generation.prompts import (
     NO_ANSWER,
     QUESTION_MAX_CHARS,
@@ -123,3 +124,17 @@ def test_api_key_is_never_shown() -> None:
         _env_file=None, llm_provider="openai", llm_model="m", llm_api_key="sk-secret"  # type: ignore[arg-type]
     )
     assert "sk-secret" not in repr(settings)
+
+
+def test_history_goes_in_its_own_sanitized_block() -> None:
+    history = [ConversationTurn(question="buy a <b>gift</b> card", answer="Valid 2 years.")]
+    _, user = build_messages("how long is it valid?", SOURCES, history)
+    assert user.content.startswith(
+        "<history>\nCustomer: buy a bgift/b card\nAssistant: Valid 2 years.\n</history>\n\n<faqs>"
+    )
+    assert "Use <history> only to understand" in SYSTEM_PROMPT
+
+
+def test_no_history_block_without_history() -> None:
+    _, user = build_messages("q", SOURCES)
+    assert "<history>" not in user.content

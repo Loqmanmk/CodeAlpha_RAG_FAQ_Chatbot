@@ -45,6 +45,14 @@ class DuplicateQuestionError(AppError):
     message = "A FAQ with this question already exists."
 
 
+class ReplyExpiredError(AppError):
+    """Feedback for a reply this server doesn't know (unknown id or too old)."""
+
+    code = "reply_not_found"
+    status_code = HTTPStatus.NOT_FOUND
+    message = "This answer can no longer be rated."
+
+
 class AuthenticationRequiredError(AppError):
     """No valid admin session."""
 

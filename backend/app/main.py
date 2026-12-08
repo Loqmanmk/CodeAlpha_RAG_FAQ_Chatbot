@@ -51,6 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.generator = resources.generator
     app.state.chat_service = resources.chat_service
     app.state.faq_admin_service = resources.faq_admin_service
+    app.state.feedback_service = resources.feedback_service
     if not settings.admin_enabled:
         logger.warning("admin_disabled", hint="set APP_ADMIN_* and APP_JWT_SECRET to enable")
     logger.info(
@@ -72,6 +73,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         app.state.ready = False
         await resources.cache.close()
+        await resources.session_store.close()
         if resources.llm_client is not None:
             await resources.llm_client.aclose()
         resources.engine.dispose()

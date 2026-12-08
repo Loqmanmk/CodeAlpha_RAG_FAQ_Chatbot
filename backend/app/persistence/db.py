@@ -31,6 +31,22 @@ class FaqRecord(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utc_now)
 
 
+class FeedbackRecord(SQLModel, table=True):
+    """A thumbs up/down on one reply. Stores what was answered, never the user's text."""
+
+    __tablename__ = "feedback"
+
+    id: int | None = Field(default=None, primary_key=True)
+    message_id: str = Field(max_length=64, unique=True, index=True)
+    helpful: bool = Field(index=True)
+    faq_id: int | None = Field(default=None, index=True)  # top source; None for fallbacks
+    mode: str = Field(max_length=16)
+    confidence: float
+    is_fallback: bool
+    created_at: datetime = Field(default_factory=utc_now)
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
 def create_db_engine(url: str) -> Engine:
     """Create the engine and the tables if they do not exist yet."""
     engine = create_engine(url, connect_args={"check_same_thread": False})

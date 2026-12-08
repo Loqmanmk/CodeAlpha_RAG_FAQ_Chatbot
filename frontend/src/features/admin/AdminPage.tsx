@@ -8,6 +8,7 @@ import { AdminHeader } from "./components/AdminHeader.tsx";
 import { DeleteFaqDialog } from "./components/DeleteFaqDialog.tsx";
 import { FaqEditorDialog } from "./components/FaqEditorDialog.tsx";
 import { FaqList } from "./components/FaqList.tsx";
+import { FeedbackSummaryCard } from "./components/FeedbackSummaryCard.tsx";
 import { useDebouncedValue, useFaqs, useLogout } from "./hooks.ts";
 import { RequireAdmin } from "./RequireAdmin.tsx";
 
@@ -58,6 +59,8 @@ function FaqManager({ username }: { username: string }) {
             New FAQ
           </Button>
         </div>
+
+        <FeedbackSummaryCard />
 
         <div role="search" className="grid gap-3 sm:grid-cols-[1fr_14rem]">
           <label className="sr-only" htmlFor="faq-search">

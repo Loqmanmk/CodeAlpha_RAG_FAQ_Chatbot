@@ -11,6 +11,7 @@ import {
   createFaq,
   deleteFaq,
   type FaqFilters,
+  getFeedbackSummary,
   getSession,
   listFaqs,
   login,
@@ -103,4 +104,12 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
     };
   }, [value, delayMs]);
   return settled;
+}
+
+/** Admin: how helpful answers are (loaded with the admin page). */
+export function useFeedbackSummary() {
+  return useQuery({
+    queryKey: ["feedback", "summary"],
+    queryFn: ({ signal }) => getFeedbackSummary({ signal }),
+  });
 }

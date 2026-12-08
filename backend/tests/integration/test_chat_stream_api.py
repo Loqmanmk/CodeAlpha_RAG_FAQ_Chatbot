@@ -38,7 +38,8 @@ def test_extractive_stream_is_a_single_done_event(client: TestClient) -> None:
     assert done["mode"] == "extractive"
     assert str(done["answer"]).startswith("Go to My Account > Orders")
     # Same contract as POST /chat.
-    assert done == client.post("/api/v1/chat", json={"message": "How can I track my order?"}).json()
+    same = client.post("/api/v1/chat", json={"message": "How can I track my order?"}).json()
+    assert {**done, "message_id": ""} == {**same, "message_id": ""}
 
 
 def test_stream_validates_input_like_chat(client: TestClient) -> None:

@@ -3,12 +3,14 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.interfaces import Retriever
-from app.domain.models import RetrievedFaq
+from app.domain.models import ConversationTurn, RetrievedFaq
 from app.eval.metrics import Rank, mean_reciprocal_rank, rank_of, top_k_accuracy
+from app.services.conversation import retrieve_in_context
 
 DEFAULT_QUESTIONS_PATH = Path(__file__).with_name("test_questions.json")
 
@@ -130,3 +132,75 @@ def _policy_at(
         rescued=rescued / total,
         off_topic_declined=declined / len(off_topic) if off_topic else 1.0,
     )
+
+
+# ------------------------------------------------------------------ follow-ups (memory)
+
+FOLLOW_UPS_PATH = Path(__file__).with_name("follow_ups.json")
+FollowUpKind = Literal["follow_up", "topic_switch"]
+
+
+class FollowUpCase(BaseModel):
+    """A two-turn conversation and the FAQ that answers its second message."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    kind: FollowUpKind
+    previous: str = Field(min_length=3)
+    message: str = Field(min_length=3)
+    expected_id: int = Field(gt=0)
+
+
+class FollowUpSet(BaseModel):
+    """Follow-ups (need context) and topic switches (must ignore it)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    description: str = ""
+    cases: tuple[FollowUpCase, ...] = Field(min_length=1)
+
+
+def load_follow_ups(path: Path = FOLLOW_UPS_PATH) -> FollowUpSet:
+    """Read and validate the two-turn conversations."""
+    return FollowUpSet.model_validate_json(path.read_bytes())
+
+
+@dataclass(frozen=True, slots=True)
+class FollowUpReport:
+    """Top-1 accuracy on the second message, without and with conversation memory."""
+
+    kind: FollowUpKind
+    cases: int
+    without_memory: float
+    with_memory: float
+
+
+def evaluate_follow_ups(
+    retriever: Retriever, cases: Sequence[FollowUpCase], margin: float
+) -> list[FollowUpReport]:
+    """Compare retrieval on the message alone vs. the contextualized message."""
+    reports = []
+    for kind in ("follow_up", "topic_switch"):
+        group = [c for c in cases if c.kind == kind]
+        if not group:
+            continue
+        alone = memory = 0
+        for case in group:
+            history = (ConversationTurn(question=case.previous, answer=""),)
+            alone += _top1(retriever, case.message, case.expected_id)
+            results, _ = retrieve_in_context(retriever, case.message, history, 1, margin)
+            memory += int(bool(results) and results[0].faq.id == case.expected_id)
+        reports.append(
+            FollowUpReport(
+                kind=kind,
+                cases=len(group),
+                without_memory=alone / len(group),
+                with_memory=memory / len(group),
+            )
+        )
+    return reports
+
+
+def _top1(retriever: Retriever, query: str, expected_id: int) -> int:
+    results = retriever.retrieve(query, 1)
+    return int(bool(results) and results[0].faq.id == expected_id)

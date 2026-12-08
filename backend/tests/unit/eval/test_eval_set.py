@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from app.domain.models import Faq
-from app.eval.runner import EvalSet, load_eval_set
+from app.eval.runner import EvalSet, load_eval_set, load_follow_ups
 from app.persistence.json_source import JsonFaqSource
 
 MIN_IN_SCOPE = 40
@@ -53,3 +53,11 @@ def test_every_category_is_covered(eval_set: EvalSet, faqs_by_id: dict[int, Faq]
 def test_no_duplicate_questions(eval_set: EvalSet) -> None:
     counts = Counter(c.question.casefold() for c in eval_set.in_scope)
     assert [q for q, n in counts.items() if n > 1] == []
+
+
+def test_follow_up_set_is_valid(faqs_by_id: dict[int, Faq]) -> None:
+    cases = load_follow_ups().cases
+    kinds = Counter(case.kind for case in cases)
+    assert kinds["follow_up"] >= 10
+    assert kinds["topic_switch"] >= 5
+    assert [c.expected_id for c in cases if c.expected_id not in faqs_by_id] == []

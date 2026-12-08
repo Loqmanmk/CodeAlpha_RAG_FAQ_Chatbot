@@ -15,7 +15,9 @@ This assistant:
 - **understands paraphrases:** meaning-based retrieval finds the right FAQ 84% of the time on the first try, versus 36% for keyword matching;
 - **knows when it doesn't know:** below a measured confidence threshold it offers "Did you mean…?" chips, and off-topic questions are always declined;
 - **stays correct:** answers are curated FAQ text, or AI-written only from those FAQs, with citations and a fallback that never breaks the chat;
-- **stays current:** admins edit FAQs, and the next question already uses the change.
+- **stays current:** admins edit FAQs, and the next question already uses the change;
+- **follows the conversation:** "how long is it valid?" after a gift-card question finds the gift-card answer;
+- **learns what fails:** 👍/👎 on every answer shows admins which FAQs to rewrite.
 
 ## Highlights
 
@@ -27,7 +29,8 @@ This assistant:
 | **Chat UI** | React 19, design tokens, every state designed, WCAG 2.2 AA (contrast measured), light/dark |
 | **Admin** | argon2 + JWT in an httpOnly cookie; create/edit/delete re-indexes automatically (Observer pattern) |
 | **RAG (optional)** | Ollama / Groq / OpenAI adapters, prompt-injection defences, citations, SSE streaming, extractive fallback |
-| **Engineering** | Clean architecture, SOLID, named design patterns, `mypy --strict`, 350 backend tests (100% coverage), 77 frontend tests, Docker-only workflow, CI, 6 ADRs |
+| **Memory & feedback** | Follow-up questions use the last turns (stateless: kept in the cache); 👍/👎 per answer with an admin summary, no user text stored |
+| **Engineering** | Clean architecture, SOLID, named design patterns, `mypy --strict`, 396 backend tests (100% coverage), 82 frontend tests, Docker-only workflow, CI, 7 ADRs |
 
 ## Architecture
 
@@ -148,6 +151,10 @@ Off by default. When it's on, an LLM writes one answer **only from the top FAQs*
 | Groq | `APP_LLM_PROVIDER=groq`, `APP_LLM_MODEL=<model>`, `APP_LLM_API_KEY=<key>` |
 | OpenAI | `APP_LLM_PROVIDER=openai`, `APP_LLM_MODEL=<model>`, `APP_LLM_API_KEY=<key>` |
 
+### 5. Conversation memory and feedback
+
+Each chat session remembers its last 3 turns, stored in the cache (memory or Redis) and never in the API process. A short message that refers back ("how long is it **valid**?", "and for express?") is also searched together with the previous question, and that context is used **only if it makes the match clearly more confident**, so changing topic isn't dragged back. Every reply can be rated 👍/👎. Admins see the helpful rate and which FAQs most often didn't help. No user text is stored ([ADR 7](docs/adr/0007-conversation-memory-and-answer-feedback.md)).
+
 ## Evaluation
 
 `make eval` runs **44 paraphrased questions**, written without reusing the FAQ wording and covering all 9 categories, plus **10 off-topic questions**, against the 64 FAQs ([test set](backend/app/eval/test_questions.json)).
@@ -182,7 +189,16 @@ Hybrid retrieval is **2.3× more accurate than lexical-only** at Top-1, and the 
 
 A lower threshold (0.30) answers more directly (84.1%) but is wrong 15.9% of the time and answers 20% of off-topic questions. A higher one (0.50) cuts wrong answers to 2.3%, but half of all users would have to click a chip.
 
-**Limits, honestly:** 44 questions written by one person, and the same set was used to choose α and the threshold, so these numbers are optimistic. Lexical matching adds no measurable gain on deliberately reworded questions; it helps when users reuse the FAQ's exact words. A larger, independent test set (e.g. real user questions) is the next step.
+### Conversation memory
+
+Top-1 on the second message of 18 two-turn conversations ([cases](backend/app/eval/follow_ups.json)):
+
+| Conversation | Cases | Without memory | With memory |
+|---|---|---|---|
+| Follow-ups (need the context) | 12 | 33.3% | **83.3%** |
+| Topic switches (must ignore it) | 6 | 100.0% | **100.0%** |
+
+**Limits, honestly:** the questions were written by one person, and the same sets were used to choose α, the threshold and the memory margin, so these numbers are optimistic. Lexical matching adds no measurable gain on deliberately reworded questions; it helps when users reuse the FAQ's exact words. A larger, independent test set (e.g. real user questions) is the next step.
 
 ## Design patterns and SOLID
 
@@ -260,7 +276,7 @@ Then sign in at `/admin` to search, create, edit and delete FAQs. **Each change 
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/chat` | `{ "message": "...", "session_id"?: "..." }` → answer, confidence, sources, suggestions, `is_fallback`, mode |
+| POST | `/chat` | `{ "message": "...", "session_id"?: "..." }` → answer, confidence, sources, suggestions, `is_fallback`, mode, `message_id`. With a `session_id`, follow-ups use the last turns |
 | POST | `/chat/stream` | Same request as server-sent events: `token` pieces (RAG), then a final `done` with the full reply |
 | POST | `/auth/login` | `{ username, password }` → sets the admin session cookie (204) |
 | POST | `/auth/logout` | Clears the session cookie |
@@ -269,6 +285,8 @@ Then sign in at `/admin` to search, create, edit and delete FAQs. **Each change 
 | GET | `/faqs/{id}` | One FAQ (public) |
 | POST | `/faqs` | Create (admin) → re-index |
 | PUT / DELETE | `/faqs/{id}` | Update / delete (admin) → re-index |
+| POST | `/feedback` | `{ message_id, helpful }` → rate a reply (204); voting again changes the vote |
+| GET | `/feedback/summary` | Helpful rate and the FAQs most often rated unhelpful (admin) |
 | GET | `/health` | Liveness, index size and active answer mode |
 | GET | `/ready` | Ready once the database, models and index are loaded |
 
@@ -319,8 +337,8 @@ Then add the name to `LlmProvider` (and `KEYED_PROVIDERS` if it needs a key) in 
 
 ## Quality
 
-- **Backend:** ruff, black, `mypy --strict`, pytest. **350 tests, 100% coverage**: unit tests with fakes, integration tests over HTTP, and an end-to-end re-index test.
-- **Frontend:** ESLint (strict type-aware and accessibility rules), Prettier, `tsc` strict, Vitest + Testing Library. **77 tests**, written as user journeys.
+- **Backend:** ruff, black, `mypy --strict`, pytest. **396 tests, 100% coverage**: unit tests with fakes, integration tests over HTTP, and end-to-end re-index, memory and feedback tests.
+- **Frontend:** ESLint (strict type-aware and accessibility rules), Prettier, `tsc` strict, Vitest + Testing Library. **82 tests**, written as user journeys.
 - **CI** (GitHub Actions): lint, types, tests and audits for both apps, plus production image builds.
 - **Verified in a real browser** at 375 / 768 / 1280 px in both themes, and under the production CSP.
 
@@ -360,7 +378,8 @@ docs/               ADRs, deployment guide, demo
 - **Evaluation size:** 44 hand-written questions. Real user questions would give a stronger, independent test set.
 - **RAG quality isn't measured:** the evaluation covers retrieval, not generated answers. A faithfulness and citation check is the next step.
 - **Single instance:** an FAQ edit rebuilds the index only on the instance that received it. To scale out, broadcast `FaqsChanged` over Redis pub/sub and move to PostgreSQL.
-- **Conversation memory and answer feedback** (optional in the spec) are not implemented yet.
+- **Follow-up detection is a heuristic** (English, short messages that refer back). An LLM query rewriter could do better when RAG is on.
+- **Feedback stores no question text** (privacy by default), so it shows which answers fail but not what people asked.
 
 ## Architecture decisions
 
@@ -372,3 +391,4 @@ docs/               ADRs, deployment guide, demo
 | [4](docs/adr/0004-hybrid-retrieval-as-strategy-and-composite.md) | Hybrid retrieval as Strategy + Composite, with a confidence threshold |
 | [5](docs/adr/0005-admin-auth-and-reindex-on-change.md) | Admin authentication and re-indexing on change |
 | [6](docs/adr/0006-optional-rag-with-streaming-and-fallback.md) | Optional RAG: grounded, streamed, never required |
+| [7](docs/adr/0007-conversation-memory-and-answer-feedback.md) | Conversation memory and answer feedback |

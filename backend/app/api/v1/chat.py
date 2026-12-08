@@ -35,7 +35,7 @@ STREAM_ERROR = {
 @router.post("/chat", summary="Ask a question", responses=CHAT_ERRORS)
 async def chat(body: ChatRequest, service: ChatServiceDep) -> ChatResponseOut:
     """Return the best answer with its sources and confidence, in one response."""
-    return ChatResponseOut.from_domain(await service.answer(body.message))
+    return ChatResponseOut.from_domain(await service.answer(body.message, body.session_id))
 
 
 @router.post(
@@ -57,7 +57,9 @@ async def chat(body: ChatRequest, service: ChatServiceDep) -> ChatResponseOut:
 async def chat_stream(body: ChatRequest, service: ChatServiceDep) -> StreamingResponse:
     """Stream the answer token by token (RAG mode); extractive answers arrive in one `done`."""
     return StreamingResponse(
-        _events(service, body.message), media_type="text/event-stream", headers=STREAM_HEADERS
+        _events(service, body.message, body.session_id),
+        media_type="text/event-stream",
+        headers=STREAM_HEADERS,
     )
 
 
@@ -66,9 +68,9 @@ def sse(event: str, data: object) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-async def _events(service: ChatService, message: str) -> AsyncIterator[str]:
+async def _events(service: ChatService, message: str, session_id: str | None) -> AsyncIterator[str]:
     try:
-        async for event in service.stream(message):
+        async for event in service.stream(message, session_id):
             if isinstance(event, AnswerDelta):
                 yield sse("token", {"text": event.text})
             else:

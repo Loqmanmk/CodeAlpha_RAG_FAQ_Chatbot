@@ -13,10 +13,13 @@ from numpy.typing import NDArray
 from app.domain.models import (
     AnswerDelta,
     AnswerMode,
+    ConversationTurn,
     Faq,
     FaqCategory,
     FaqDraft,
+    FeedbackSummary,
     GeneratedAnswer,
+    ReplyRecord,
     RetrievedFaq,
 )
 
@@ -74,6 +77,18 @@ class FaqRepository(Protocol):
 
     def seed(self, faqs: Sequence[Faq]) -> int:
         """Insert ``faqs`` (keeping ids) only if storage is empty; return how many."""
+        ...
+
+
+class FeedbackRepository(Protocol):
+    """Durable storage for answer ratings (Repository pattern). Methods are blocking."""
+
+    def save(self, message_id: str, helpful: bool, reply: ReplyRecord) -> None:
+        """Store a rating; rating the same reply again replaces the earlier vote."""
+        ...
+
+    def summary(self, limit: int) -> FeedbackSummary:
+        """Totals, plus the FAQs whose answers were most often rated unhelpful."""
         ...
 
 
@@ -153,11 +168,15 @@ class AnswerGenerator(Protocol):
         ...
 
     def stream(
-        self, query: str, sources: Sequence[RetrievedFaq]
+        self,
+        query: str,
+        sources: Sequence[RetrievedFaq],
+        history: Sequence[ConversationTurn] = (),
     ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
         """Yield text deltas as they are written, then exactly one final ``GeneratedAnswer``.
 
-        ``sources`` is never empty. Implementations never raise for provider
-        failures: they fall back to a safe answer instead.
+        ``sources`` is never empty; ``history`` (oldest first) helps resolve
+        follow-ups like "how long does it take?". Implementations never raise
+        for provider failures: they fall back to a safe answer instead.
         """
         ...

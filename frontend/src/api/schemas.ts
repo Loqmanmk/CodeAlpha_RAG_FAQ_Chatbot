@@ -38,6 +38,7 @@ export const chatResponseSchema = z.object({
   suggestions: z.array(z.string()),
   is_fallback: z.boolean(),
   mode: z.enum(["extractive", "rag"]),
+  message_id: z.string(),
 });
 
 export const errorResponseSchema = z.object({
@@ -98,3 +99,21 @@ export const sessionSchema = z.object({ username: z.string(), role: z.literal("a
 export type Faq = z.infer<typeof faqSchema>;
 export type FaqInput = z.infer<typeof faqInputSchema>;
 export type Session = z.infer<typeof sessionSchema>;
+
+// ------------------------------------------------------------------ feedback
+
+export const feedbackSummarySchema = z.object({
+  total: z.number().int().nonnegative(),
+  helpful: z.number().int().nonnegative(),
+  helpful_rate: z.number().min(0).max(1).nullable(),
+  most_unhelpful: z.array(
+    z.object({
+      faq_id: z.number().int().positive(),
+      question: z.string().nullable(),
+      helpful: z.number().int().nonnegative(),
+      unhelpful: z.number().int().nonnegative(),
+    }),
+  ),
+});
+
+export type FeedbackSummary = z.infer<typeof feedbackSummarySchema>;

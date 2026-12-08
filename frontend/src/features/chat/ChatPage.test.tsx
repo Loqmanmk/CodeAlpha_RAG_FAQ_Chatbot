@@ -286,3 +286,62 @@ describe("AI-written answers (RAG streaming)", () => {
     expect(await screen.findByText(USER_MESSAGES.unexpected)).toBeInTheDocument();
   });
 });
+
+describe("answer feedback", () => {
+  it("sends a thumbs up and thanks the user", async () => {
+    const reply = answer();
+    const { sent } = mockFetch({ body: reply }, { status: 204, body: null });
+    const { user } = renderApp();
+
+    await user.type(input(), "delivery{Enter}");
+    const helpful = await screen.findByRole("button", { name: "Helpful" });
+    expect(screen.getByText("Was this helpful?")).toBeInTheDocument();
+    await user.click(helpful);
+
+    expect(helpful).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("Thanks for your feedback")).toBeInTheDocument();
+    expect(sent[1]).toEqual({ message_id: reply.message_id, helpful: true });
+  });
+
+  it("can be rated on suggestions too, and the vote can be changed", async () => {
+    const reply = fallback(["Do you ship internationally?"]);
+    const { sent } = mockFetch(
+      { body: reply },
+      { status: 204, body: null },
+      { status: 204, body: null },
+    );
+    const { user } = renderApp();
+
+    await user.type(input(), "pizza?{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Not helpful" }));
+    await user.click(screen.getByRole("button", { name: "Helpful" }));
+
+    await waitFor(() => {
+      expect(sent).toHaveLength(3);
+    });
+    expect(sent.slice(1)).toEqual([
+      { message_id: reply.message_id, helpful: false },
+      { message_id: reply.message_id, helpful: true },
+    ]);
+    expect(screen.getByRole("button", { name: "Helpful" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Not helpful" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("undoes the vote and explains when the answer can't be rated anymore", async () => {
+    mockFetch(
+      { body: answer() },
+      { status: 404, body: { error: { code: "reply_not_found", message: "x" } } },
+    );
+    const { user } = renderApp();
+
+    await user.type(input(), "delivery{Enter}");
+    const helpful = await screen.findByRole("button", { name: "Helpful" });
+    await user.click(helpful);
+
+    expect(await screen.findByText("This answer can no longer be rated.")).toBeInTheDocument();
+    expect(helpful).toHaveAttribute("aria-pressed", "false");
+  });
+});

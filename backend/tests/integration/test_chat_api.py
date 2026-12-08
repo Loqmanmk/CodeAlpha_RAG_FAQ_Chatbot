@@ -78,13 +78,22 @@ def test_repeated_question_is_cached(client: TestClient, app: FastAPI) -> None:
 
     retriever.retrieve = spy
     second = ask(client, "how can i TRACK my order?")
-    assert second == first
+    assert {**second, "message_id": ""} == {**first, "message_id": ""}
+    assert second["message_id"] != first["message_id"]  # every delivered reply is unique
     assert calls == []
 
 
 def test_response_shape(client: TestClient) -> None:
     body = ask(client, "How can I track my order?")
-    assert set(body) == {"answer", "confidence", "sources", "suggestions", "is_fallback", "mode"}
+    assert set(body) == {
+        "answer",
+        "confidence",
+        "sources",
+        "suggestions",
+        "is_fallback",
+        "mode",
+        "message_id",
+    }
     assert isinstance(body["answer"], str)
     assert str(body["answer"]).startswith("Go to My Account > Orders")
     assert body["is_fallback"] is False

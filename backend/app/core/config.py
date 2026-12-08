@@ -98,6 +98,16 @@ class Settings(BaseSettings):
     llm_max_tokens: int = Field(default=300, ge=32, le=2000)
     llm_temperature: float = Field(default=0.1, ge=0.0, le=1.0)
 
+    # ---- Conversation memory (per session, in the cache: no state in the API process)
+    memory_turns: int = Field(default=3, ge=0, le=10)  # 0 disables memory
+    memory_ttl_seconds: int = Field(default=1800, ge=60, le=86_400)
+    # A follow-up uses the previous question only if that makes the best match at least
+    # this much more confident (from the eval: follow-ups 75% -> 83%, topic switches kept).
+    memory_context_margin: float = Field(default=0.1, ge=0.0, le=1.0)
+
+    # ---- Answer feedback: how long after a reply it can still be rated
+    feedback_window_seconds: int = Field(default=86_400, ge=60, le=604_800)
+
     # ---- Database (FAQs). The JSON seed fills it on first start only.
     database_url: str = Field(default="sqlite:////data/faqs.db", pattern=r"^sqlite:///.+")
 

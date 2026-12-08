@@ -12,6 +12,8 @@ import {
   type FaqInput,
   faqListSchema,
   faqSchema,
+  type FeedbackSummary,
+  feedbackSummarySchema,
   type Session,
   sessionSchema,
 } from "./schemas.ts";
@@ -228,4 +230,16 @@ export async function getSession(options?: RequestOptions): Promise<Session | nu
     if (error instanceof ApiError && error.kind === "unauthorized") return null;
     throw error;
   }
+}
+
+// ------------------------------------------------------------------ feedback
+
+/** Thumbs up (helpful) or down on one reply; voting again changes the vote. */
+export async function sendFeedback(messageId: string, helpful: boolean): Promise<void> {
+  await request("POST", "/feedback", noContent, { body: { message_id: messageId, helpful } });
+}
+
+/** Admin only: share of helpful answers and the FAQs that most often didn't help. */
+export function getFeedbackSummary(options?: RequestOptions): Promise<FeedbackSummary> {
+  return request("GET", "/feedback/summary", feedbackSummarySchema, options);
 }

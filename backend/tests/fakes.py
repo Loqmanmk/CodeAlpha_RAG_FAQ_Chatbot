@@ -9,6 +9,7 @@ from numpy.typing import NDArray
 from app.domain.models import (
     AnswerDelta,
     AnswerMode,
+    ConversationTurn,
     Faq,
     FaqCategory,
     GeneratedAnswer,
@@ -117,6 +118,7 @@ class FakeGenerator:
         mode: AnswerMode = "extractive",
     ) -> None:
         self.calls: list[tuple[str, int]] = []
+        self.histories: list[tuple[ConversationTurn, ...]] = []
         self._deltas = deltas
         self._result = result
         self._mode = mode
@@ -126,9 +128,13 @@ class FakeGenerator:
         return self._mode
 
     async def stream(
-        self, query: str, sources: Sequence[RetrievedFaq]
+        self,
+        query: str,
+        sources: Sequence[RetrievedFaq],
+        history: Sequence[ConversationTurn] = (),
     ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
         self.calls.append((query, len(sources)))
+        self.histories.append(tuple(history))
         for text in self._deltas:
             yield AnswerDelta(text=text)
         yield self._result or GeneratedAnswer(text=f"generated:{sources[0].faq.id}", mode=self.mode)

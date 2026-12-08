@@ -126,3 +126,50 @@ class ChatResponse(BaseModel):
     suggestions: tuple[str, ...]
     is_fallback: bool
     mode: AnswerMode
+    # Unique per delivered reply (never reused from the cache): what feedback refers to.
+    message_id: str = ""
+
+
+class ConversationTurn(BaseModel):
+    """One exchange remembered for follow-up questions."""
+
+    model_config = ConfigDict(frozen=True)
+
+    question: str
+    answer: str
+
+
+class ReplyRecord(BaseModel):
+    """What was answered, kept briefly so feedback can be tied to it (no user text)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    faq_id: int | None
+    mode: AnswerMode
+    confidence: float
+    is_fallback: bool
+
+
+class FaqFeedbackCount(BaseModel):
+    """Ratings for answers based on one FAQ."""
+
+    model_config = ConfigDict(frozen=True)
+
+    faq_id: int
+    helpful: int
+    unhelpful: int
+
+
+class FeedbackSummary(BaseModel):
+    """Aggregated answer ratings for the admin panel."""
+
+    model_config = ConfigDict(frozen=True)
+
+    total: int
+    helpful: int
+    most_unhelpful: tuple[FaqFeedbackCount, ...]
+
+    @property
+    def helpful_rate(self) -> float | None:
+        """Share of helpful ratings, or None before any rating."""
+        return self.helpful / self.total if self.total else None

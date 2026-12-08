@@ -17,6 +17,7 @@ from app.domain.models import (
     Faq,
     FaqCategory,
     FaqDraft,
+    FeedbackSummary,
     RetrievedFaq,
     Tag,
 )
@@ -104,6 +105,7 @@ class ChatResponseOut(ApiModel):
     suggestions: list[str]
     is_fallback: bool
     mode: AnswerMode
+    message_id: str  # rate this reply with POST /feedback
 
     @classmethod
     def from_domain(cls, response: ChatResponse) -> Self:
@@ -115,6 +117,7 @@ class ChatResponseOut(ApiModel):
             suggestions=list(response.suggestions),
             is_fallback=response.is_fallback,
             mode=response.mode,
+            message_id=response.message_id,
         )
 
 
@@ -179,3 +182,51 @@ class SessionOut(ApiModel):
 
     username: str
     role: Literal["admin"]
+
+
+# ------------------------------------------------------------------ feedback
+
+MESSAGE_ID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+
+
+class FeedbackIn(ApiModel):
+    """A thumbs up (helpful) or down on one reply."""
+
+    message_id: Annotated[str, StringConstraints(pattern=MESSAGE_ID_PATTERN)]
+    helpful: bool
+
+
+class FaqFeedbackOut(ApiModel):
+    """Ratings for answers based on one FAQ."""
+
+    faq_id: int
+    question: str | None  # None if the FAQ was deleted since
+    helpful: int
+    unhelpful: int
+
+
+class FeedbackSummaryOut(ApiModel):
+    """Answer ratings at a glance, for the admin panel."""
+
+    total: int
+    helpful: int
+    helpful_rate: float | None
+    most_unhelpful: list[FaqFeedbackOut]
+
+    @classmethod
+    def from_domain(cls, summary: FeedbackSummary, questions: dict[int, str]) -> Self:
+        """Map the domain summary, adding each FAQ's current question."""
+        return cls(
+            total=summary.total,
+            helpful=summary.helpful,
+            helpful_rate=summary.helpful_rate,
+            most_unhelpful=[
+                FaqFeedbackOut(
+                    faq_id=item.faq_id,
+                    question=questions.get(item.faq_id),
+                    helpful=item.helpful,
+                    unhelpful=item.unhelpful,
+                )
+                for item in summary.most_unhelpful
+            ],
+        )

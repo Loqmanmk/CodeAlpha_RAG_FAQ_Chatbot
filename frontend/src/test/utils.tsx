@@ -61,7 +61,7 @@ export function mockFetch(...replies: FakeReply[]) {
     else if (streamed) body = sseBody(reply.body);
     else body = JSON.stringify(reply.body);
     return Promise.resolve(
-      new Response(body, {
+      new Response(status === 204 ? null : body, {
         status,
         headers: { "Content-Type": streamed ? "text/event-stream" : "application/json" },
       }),
@@ -124,6 +124,7 @@ export const answer = (overrides: Partial<ChatResponse> = {}): ChatResponse => (
   suggestions: [],
   is_fallback: false,
   mode: "extractive",
+  message_id: crypto.randomUUID(),
   ...overrides,
 });
 
@@ -134,4 +135,5 @@ export const fallback = (suggestions: string[]): ChatResponse => ({
   suggestions,
   is_fallback: true,
   mode: "extractive",
+  message_id: crypto.randomUUID(),
 });

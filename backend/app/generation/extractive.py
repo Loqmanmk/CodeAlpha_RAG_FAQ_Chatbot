@@ -2,7 +2,13 @@
 
 from collections.abc import AsyncIterator, Sequence
 
-from app.domain.models import AnswerDelta, AnswerMode, GeneratedAnswer, RetrievedFaq
+from app.domain.models import (
+    AnswerDelta,
+    AnswerMode,
+    ConversationTurn,
+    GeneratedAnswer,
+    RetrievedFaq,
+)
 
 
 class ExtractiveAnswerGenerator:
@@ -22,8 +28,11 @@ class ExtractiveAnswerGenerator:
         return GeneratedAnswer(text=sources[0].faq.answer, mode=self.mode)
 
     async def stream(
-        self, query: str, sources: Sequence[RetrievedFaq]
+        self,
+        query: str,
+        sources: Sequence[RetrievedFaq],
+        history: Sequence[ConversationTurn] = (),
     ) -> AsyncIterator[AnswerDelta | GeneratedAnswer]:
         """Nothing to stream: the answer is ready at once."""
-        del query  # the curated answer does not depend on the wording of the question
+        del query, history  # the curated answer doesn't depend on the wording or the past
         yield self.answer(sources)

@@ -26,11 +26,14 @@ from app.generation.llm_clients.base import LlmClient
 from app.nlp.factory import build_preprocessor
 from app.persistence.db import create_db_engine
 from app.persistence.faq_repository import SqlFaqRepository
+from app.persistence.feedback_repository import SqlFeedbackRepository
 from app.persistence.json_source import JsonFaqSource
 from app.retrieval.factory import build_retriever
 from app.services.chat_service import AnswerPolicy, ChatService
+from app.services.conversation import ConversationMemory
 from app.services.events import EventBus, FaqsChanged
 from app.services.faq_admin_service import FaqAdminService
+from app.services.feedback_service import FeedbackService, ReplyLog
 from app.services.index_updater import IndexUpdater
 
 logger = get_logger(__name__)
@@ -47,8 +50,10 @@ class Resources:
     generator: AnswerGenerator
     llm_client: LlmClient | None
     cache: ClosableCache
+    session_store: ClosableCache
     chat_service: ChatService
     faq_admin_service: FaqAdminService
+    feedback_service: FeedbackService
 
 
 def answer_policy(settings: Settings) -> AnswerPolicy:
@@ -82,6 +87,9 @@ def build_resources(settings: Settings) -> Resources:
         preprocessor = build_preprocessor(settings)
         retriever = build_retriever(settings, preprocessor, faqs)
         cache = build_cache(settings)
+        # Sessions and reply ids get their own store, so busy answer caching can't
+        # evict them (same backend type: memory, or Redis when scaled out).
+        session_store = build_cache(settings)
         # Last: nothing after it can fail, so its HTTP connections can't leak on a bad start.
         llm_client = build_llm_client(settings)
         generator = build_generator(settings, llm_client)
@@ -94,12 +102,21 @@ def build_resources(settings: Settings) -> Resources:
     events: EventBus[FaqsChanged] = EventBus()
     events.subscribe(IndexUpdater(retriever))
 
+    replies = ReplyLog(session_store, ttl_seconds=settings.feedback_window_seconds)
+    memory = ConversationMemory(
+        session_store,
+        max_turns=settings.memory_turns,
+        ttl_seconds=settings.memory_ttl_seconds,
+        context_margin=settings.memory_context_margin,
+    )
     chat_service = ChatService(
         retriever,
         generator,
         answer_policy(settings),
         cache,
         cache_ttl_seconds=settings.cache_ttl_seconds,
+        memory=memory,
+        replies=replies,
     )
     return Resources(
         engine=engine,
@@ -109,6 +126,8 @@ def build_resources(settings: Settings) -> Resources:
         generator=generator,
         llm_client=llm_client,
         cache=cache,
+        session_store=session_store,
         chat_service=chat_service,
         faq_admin_service=FaqAdminService(repository, events),
+        feedback_service=FeedbackService(SqlFeedbackRepository(engine), replies, repository),
     )

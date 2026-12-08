@@ -16,11 +16,15 @@ from app.core.config import Settings, get_settings
 from app.domain.interfaces import IndexedRetriever
 from app.eval.runner import (
     EvalSet,
+    FollowUpReport,
+    FollowUpSet,
     PolicyReport,
     RankingReport,
+    evaluate_follow_ups,
     evaluate_policy,
     evaluate_ranking,
     load_eval_set,
+    load_follow_ups,
 )
 from app.nlp.factory import build_preprocessor
 from app.persistence.json_source import JsonFaqSource
@@ -29,7 +33,7 @@ from app.retrieval.hybrid import HybridRetriever, WeightedRetriever
 
 ALPHAS = tuple(round(step / 10, 1) for step in range(11))
 THRESHOLDS = (0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60)
-SECTIONS = ("ranking", "alpha", "policy", "misses")
+SECTIONS = ("ranking", "alpha", "policy", "follow_ups", "misses")
 
 
 def percent(value: float) -> str:
@@ -73,7 +77,12 @@ def policy_table(reports: Sequence[PolicyReport], current: float) -> str:
     return "\n".join(lines)
 
 
-def run(settings: Settings, eval_set: EvalSet, sections: Sequence[str]) -> str:
+def run(
+    settings: Settings,
+    eval_set: EvalSet,
+    sections: Sequence[str],
+    follow_up_set: FollowUpSet | None = None,
+) -> str:
     """Build the retrievers once and produce the requested reports."""
     faqs = JsonFaqSource(settings.faq_seed_path).load()
     lexical = build_tfidf(settings, build_preprocessor(settings))
@@ -114,10 +123,32 @@ def run(settings: Settings, eval_set: EvalSet, sections: Sequence[str]) -> str:
             policy_table(policy, settings.confidence_threshold),
             "",
         ]
+    if "follow_ups" in sections:
+        follow_up_cases = (follow_up_set or load_follow_ups()).cases
+        follow_ups = evaluate_follow_ups(hybrid, follow_up_cases, settings.memory_context_margin)
+        out += [
+            "## Conversation memory (hybrid, Top-1 on the second message)\n",
+            follow_up_table(follow_ups),
+            "",
+        ]
     if "misses" in sections:
         misses = evaluate_ranking(hybrid, cases, depth).misses
         out += ["## Hybrid top-1 misses\n", *(f"- {q}" for q in misses), ""]
     return "\n".join(out)
+
+
+def follow_up_table(reports: Sequence[FollowUpReport]) -> str:
+    """Markdown table: follow-ups and topic switches, without and with memory."""
+    labels = {
+        "follow_up": "Follow-ups (need the context)",
+        "topic_switch": "Topic switches (must ignore it)",
+    }
+    lines = ["| Conversation | Cases | Without memory | With memory |", "|---|---|---|---|"]
+    lines += [
+        f"| {labels[r.kind]} | {r.cases} | {percent(r.without_memory)} | {percent(r.with_memory)} |"
+        for r in reports
+    ]
+    return "\n".join(lines)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

@@ -3,7 +3,8 @@
 import asyncio
 import hashlib
 import time
-from collections.abc import AsyncIterator
+import uuid
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 
 from pydantic import ValidationError
@@ -11,7 +12,15 @@ from pydantic import ValidationError
 from app.core.exceptions import CacheError
 from app.core.logging import get_logger
 from app.domain.interfaces import AnswerGenerator, Cache, IndexedRetriever
-from app.domain.models import AnswerDelta, ChatResponse, GeneratedAnswer, RetrievedFaq
+from app.domain.models import (
+    AnswerDelta,
+    ChatResponse,
+    ConversationTurn,
+    GeneratedAnswer,
+    RetrievedFaq,
+)
+from app.services.conversation import ConversationMemory, contextualize, retrieve_in_context
+from app.services.feedback_service import ReplyLog
 from app.services.messages import LOW_CONFIDENCE_ANSWER, NO_MATCH_ANSWER
 
 logger = get_logger(__name__)
@@ -59,43 +68,58 @@ class ChatService:
         policy: AnswerPolicy,
         cache: Cache,
         cache_ttl_seconds: int,
+        *,
+        memory: ConversationMemory | None = None,
+        replies: ReplyLog | None = None,
     ) -> None:
         self._retriever = retriever
         self._generator = generator
         self._policy = policy
         self._cache = cache
         self._cache_ttl = cache_ttl_seconds
+        self._memory = memory
+        self._replies = replies
 
-    async def answer(self, message: str) -> ChatResponse:
+    async def answer(self, message: str, session_id: str | None = None) -> ChatResponse:
         """Answer one user message (the non-streaming view of ``stream``)."""
-        async for event in self.stream(message):
+        async for event in self.stream(message, session_id):
             if isinstance(event, ChatDone):
                 return event.response
         msg = "chat stream ended without a final answer"  # pragma: no cover - stream contract
         raise RuntimeError(msg)  # pragma: no cover
 
-    async def stream(self, message: str) -> AsyncIterator[AnswerDelta | ChatDone]:
+    async def stream(
+        self, message: str, session_id: str | None = None
+    ) -> AsyncIterator[AnswerDelta | ChatDone]:
         """Yield the answer as it is written, then exactly one ``ChatDone``.
 
         ``ChatDone.response`` is authoritative: if the LLM failed half-way and
-        the service fell back, its text replaces whatever was streamed.
+        the service fell back, its text replaces whatever was streamed. With a
+        ``session_id``, recent turns help answer follow-up questions.
         """
         started = time.perf_counter()
-        key = self._cache_key(message)
+        history = await self._memory.recent(session_id) if self._memory else ()
+        key = self._cache_key(contextualize(message, history), history)
         response = await self._cached(key)
         cache_hit = response is not None
+        used_context = False
 
         if response is None:
             # Retrieval runs spaCy, the embedding model and matrix maths: CPU
             # work stays in a worker thread so the event loop keeps serving.
-            results = await asyncio.to_thread(
-                self._retriever.retrieve, message, self._policy.retrieval_k
+            results, used_context = await asyncio.to_thread(
+                retrieve_in_context,
+                self._retriever,
+                message,
+                history,
+                self._policy.retrieval_k,
+                self._memory.context_margin if self._memory else 0.0,
             )
             best = results[0] if results else None
             if best is not None and best.score >= self._policy.confidence_threshold:
                 sources = results[: self._policy.top_k]
                 generated: GeneratedAnswer | None = None
-                async for event in self._generator.stream(message, sources):
+                async for event in self._generator.stream(message, sources, history):
                     if isinstance(event, AnswerDelta):
                         yield event
                     else:
@@ -107,6 +131,15 @@ class ChatService:
             if response.mode == self._generator.mode:
                 await self._store(key, response)
 
+        # Every delivered reply gets its own id, even when it came from the cache.
+        response = response.model_copy(update={"message_id": str(uuid.uuid4())})
+        if self._replies:
+            await self._replies.remember(response)
+        if self._memory:
+            await self._memory.remember(
+                session_id, ConversationTurn(question=message, answer=response.answer)
+            )
+
         logger.info(
             "chat_answered",
             retriever=self._retriever.name,
@@ -117,6 +150,8 @@ class ChatService:
             source_count=len(response.sources),
             suggestion_count=len(response.suggestions),
             cache_hit=cache_hit,
+            history_turns=len(history),
+            used_context=used_context,
             message_chars=len(message),
             latency_ms=round((time.perf_counter() - started) * 1000, 2),
         )
@@ -167,14 +202,19 @@ class ChatService:
 
     # ---------------------------------------------------------------- cache
 
-    def _cache_key(self, message: str) -> str:
+    def _cache_key(self, query: str, history: Sequence[ConversationTurn]) -> str:
         """Same question + same FAQs + same policy => same answer.
 
         The index fingerprint changes when FAQs change, so stale answers are
-        never served after an edit, on any instance.
+        never served after an edit, on any instance. ``query`` already carries
+        the previous question for follow-ups; a RAG answer may also depend on
+        the earlier answers, so the whole history is part of its key.
         """
-        normalized = " ".join(message.casefold().split())
-        material = f"{self._policy}|{self._generator.mode}|{normalized}"
+        normalized = " ".join(query.casefold().split())
+        context = ""
+        if self._generator.mode == "rag" and history:
+            context = "|".join(f"{t.question}\x1f{t.answer}" for t in history)
+        material = f"{self._policy}|{self._generator.mode}|{normalized}|{context}"
         digest = hashlib.sha256(material.encode()).hexdigest()[:CACHE_KEY_HASH_CHARS]
         return f"{CACHE_KEY_PREFIX}:{self._retriever.version}:{digest}"
 

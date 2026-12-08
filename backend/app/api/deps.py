@@ -19,6 +19,7 @@ from app.core.rate_limit import Throttle
 from app.services.auth_service import AuthService
 from app.services.chat_service import ChatService
 from app.services.faq_admin_service import FaqAdminService
+from app.services.feedback_service import FeedbackService
 
 SESSION_COOKIE: Final = "faq_admin_session"
 
@@ -40,6 +41,14 @@ def get_chat_service(request: Request) -> ChatService:
 def get_faq_admin_service(request: Request) -> FaqAdminService:
     """Return the FAQ service, or 503 while the app is starting."""
     service: FaqAdminService | None = getattr(request.app.state, "faq_admin_service", None)
+    if service is None:
+        raise ServiceUnavailableError
+    return service
+
+
+def get_feedback_service(request: Request) -> FeedbackService:
+    """Return the feedback service, or 503 while the app is starting."""
+    service: FeedbackService | None = getattr(request.app.state, "feedback_service", None)
     if service is None:
         raise ServiceUnavailableError
     return service
@@ -76,5 +85,6 @@ def require_admin(
 SettingsDep = Annotated[Settings, Depends(get_app_settings)]
 ChatServiceDep = Annotated[ChatService, Depends(get_chat_service)]
 FaqAdminServiceDep = Annotated[FaqAdminService, Depends(get_faq_admin_service)]
+FeedbackServiceDep = Annotated[FeedbackService, Depends(get_feedback_service)]
 LoginThrottleDep = Annotated[Throttle, Depends(get_login_throttle)]
 AdminDep = Annotated[str, Depends(require_admin)]

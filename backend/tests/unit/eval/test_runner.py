@@ -3,7 +3,14 @@
 import pytest
 
 from app.domain.models import RetrievedFaq
-from app.eval.runner import EvalCase, EvalSet, evaluate_policy, evaluate_ranking
+from app.eval.runner import (
+    EvalCase,
+    EvalSet,
+    FollowUpCase,
+    evaluate_follow_ups,
+    evaluate_policy,
+    evaluate_ranking,
+)
 from tests.fakes import make_faq, retrieved
 
 A, B, C = make_faq(1, "Question A?"), make_faq(2, "Question B?"), make_faq(3, "Question C?")
@@ -92,3 +99,16 @@ def test_question_without_results_is_deferred() -> None:
     assert report.deferred == 1.0
     assert report.rescued == 0.0
     assert report.off_topic_declined == 1.0  # nothing to decline counts as perfect
+
+
+def test_follow_up_report_only_for_kinds_present() -> None:
+    retriever = ScriptedRetriever(
+        {
+            "first? and it?": [retrieved(A, 0.9)],
+            "and it?": [retrieved(B, 0.2)],
+        }
+    )
+    cases = [FollowUpCase(kind="follow_up", previous="first?", message="and it?", expected_id=1)]
+    (report,) = evaluate_follow_ups(retriever, cases, margin=0.1)
+    assert (report.kind, report.cases) == ("follow_up", 1)
+    assert (report.without_memory, report.with_memory) == (0.0, 1.0)

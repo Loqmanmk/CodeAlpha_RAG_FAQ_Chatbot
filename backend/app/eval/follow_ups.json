@@ -1,0 +1,23 @@
+{
+  "description": "Two-turn conversations. Follow-ups only make sense with the previous question; topic switches must not be dragged back to it.",
+  "cases": [
+    { "kind": "follow_up", "previous": "can I return items I bought on sale?", "message": "how long until I get my money back for it?", "expected_id": 21 },
+    { "kind": "follow_up", "previous": "do you ship to Germany?", "message": "will I pay customs on it?", "expected_id": 12 },
+    { "kind": "follow_up", "previous": "I want to buy a gift card", "message": "how long is it valid?", "expected_id": 48 },
+    { "kind": "follow_up", "previous": "how do I use a discount code?", "message": "what if it doesn't work?", "expected_id": 50 },
+    { "kind": "follow_up", "previous": "how do I create an account?", "message": "how do I delete it later?", "expected_id": 38 },
+    { "kind": "follow_up", "previous": "do you have a loyalty program?", "message": "how do I join it?", "expected_id": 51 },
+    { "kind": "follow_up", "previous": "what warranty do your products have?", "message": "does it cover accidental damage?", "expected_id": 44 },
+    { "kind": "follow_up", "previous": "where can I download my invoice?", "message": "can I add my company tax ID to it?", "expected_id": 33 },
+    { "kind": "follow_up", "previous": "how long does delivery take?", "message": "and for express?", "expected_id": 10 },
+    { "kind": "follow_up", "previous": "can I change my order after placing it?", "message": "what about cancelling it?", "expected_id": 3 },
+    { "kind": "follow_up", "previous": "do you deliver to PO boxes?", "message": "what about with express shipping?", "expected_id": 15 },
+    { "kind": "follow_up", "previous": "can I pay in installments?", "message": "is there a minimum order for that?", "expected_id": 30 },
+    { "kind": "topic_switch", "previous": "how much does shipping cost?", "message": "I forgot my password", "expected_id": 36 },
+    { "kind": "topic_switch", "previous": "do you ship to Germany?", "message": "how do I unsubscribe from your newsletter?", "expected_id": 40 },
+    { "kind": "topic_switch", "previous": "can I pay with paypal?", "message": "what are your customer service hours?", "expected_id": 61 },
+    { "kind": "topic_switch", "previous": "how do I return an item?", "message": "do you have a student discount?", "expected_id": 52 },
+    { "kind": "topic_switch", "previous": "where is my order?", "message": "is it safe to use my card on your site?", "expected_id": 28 },
+    { "kind": "topic_switch", "previous": "how do I track my order?", "message": "what is that about cookies on your site?", "expected_id": 57 }
+  ]
+}

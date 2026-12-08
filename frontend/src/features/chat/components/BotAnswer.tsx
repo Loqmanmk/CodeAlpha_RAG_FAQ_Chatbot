@@ -5,6 +5,7 @@ import { useToast } from "../../../components/ui/useToast.ts";
 import { CATEGORY_LABELS } from "../content.ts";
 import { BotAvatar } from "./BotAvatar.tsx";
 import { ConfidenceMeter } from "./ConfidenceMeter.tsx";
+import { FeedbackButtons } from "./FeedbackButtons.tsx";
 import { SuggestionChips } from "./SuggestionChips.tsx";
 
 interface BotAnswerProps {
@@ -93,6 +94,7 @@ export function BotAnswer({ response, onAsk, busy }: BotAnswerProps) {
             </>
           )
         )}
+        {response.message_id && <FeedbackButtons messageId={response.message_id} />}
       </article>
     </div>
   );

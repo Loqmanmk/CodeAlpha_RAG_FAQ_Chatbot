@@ -36,6 +36,8 @@ def test_run_prints_every_section() -> None:
     assert "| alpha=1.0 |" in output
     assert "0.45 (current)" in output
     assert "## Hybrid top-1 misses" in output
+    assert "| Follow-ups (need the context) | 12 |" in output
+    assert "| Topic switches (must ignore it) | 6 |" in output
 
 
 def test_run_only_requested_sections() -> None:
