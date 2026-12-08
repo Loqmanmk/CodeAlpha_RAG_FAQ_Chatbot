@@ -44,16 +44,25 @@ class FaqCategory(StrEnum):
     SUPPORT = "support"
 
 
-class Faq(BaseModel):
-    """One question-and-answer pair from the knowledge base."""
+class FaqDraft(BaseModel):
+    """The editable content of a FAQ (what an admin creates or updates)."""
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
 
-    id: int = Field(gt=0)
     question: str = Field(min_length=5, max_length=QUESTION_MAX_LENGTH)
     answer: str = Field(min_length=5, max_length=ANSWER_MAX_LENGTH)
     category: FaqCategory
     tags: tuple[Tag, ...] = Field(default=(), max_length=TAGS_MAX_COUNT)
+
+
+class Faq(FaqDraft):
+    """One stored question-and-answer pair from the knowledge base."""
+
+    id: int = Field(gt=0)
+
+    def draft(self) -> FaqDraft:
+        """The editable part, without the id."""
+        return FaqDraft.model_validate(self.model_dump(exclude={"id"}))
 
 
 def faq_fingerprint(faqs: Sequence[Faq]) -> str:

@@ -8,7 +8,7 @@ FE      := $(DC) run --rm --no-deps frontend
 
 .DEFAULT_GOAL := help
 .PHONY: help up down logs build ps restart test test-backend test-frontend \
-        lint lint-backend lint-frontend format typecheck check audit lock nlp eval \
+        lint lint-backend lint-frontend format typecheck check audit lock nlp eval admin-credentials \
         shell-backend shell-frontend add-py add-py-dev add-js add-js-dev \
         prod-up prod-down prod-logs
 
@@ -70,6 +70,10 @@ nlp: ## Show each preprocessing step: make nlp text="Where is my parcel?"
 
 eval: ## Measure retrieval quality (Top-1, Top-3, MRR) and the answer policy
 	$(BE) uv run --frozen python -m app.eval
+
+# ---- Admin ----
+admin-credentials: ## Generate admin login settings for .env (asks for a password)
+	$(BE) uv run --frozen python -m app.tools.admin_credentials
 
 # ---- Dependencies (lockfiles are updated in the repo) ----
 lock: ## Regenerate backend and frontend lockfiles

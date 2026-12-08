@@ -1,6 +1,16 @@
 /** What went wrong, from the user's point of view (never a raw status code). */
 export type ApiErrorKind =
-  "offline" | "timeout" | "rate_limited" | "invalid_input" | "unavailable" | "unexpected";
+  | "offline"
+  | "timeout"
+  | "rate_limited"
+  | "invalid_input"
+  | "unauthorized"
+  | "wrong_credentials"
+  | "conflict"
+  | "not_found"
+  | "admin_disabled"
+  | "unavailable"
+  | "unexpected";
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind;
@@ -13,30 +23,72 @@ export class ApiError extends Error {
     this.status = status;
   }
 
-  /** Whether trying again can help (it can't for invalid input). */
+  /** Whether trying the same thing again can help. */
   get retryable(): boolean {
-    return this.kind !== "invalid_input";
+    return !NOT_RETRYABLE.has(this.kind);
   }
 }
 
-/** Short, human copy shown in the chat. No jargon, always a next step. */
+const NOT_RETRYABLE = new Set<ApiErrorKind>([
+  "invalid_input",
+  "unauthorized",
+  "wrong_credentials",
+  "conflict",
+  "not_found",
+  "admin_disabled",
+]);
+
+/** Short, human copy. No jargon, always a next step. */
 export const USER_MESSAGES: Record<ApiErrorKind, string> = {
   offline: "You're offline. Check your connection and try again.",
   timeout: "This is taking longer than usual. Please try again.",
   rate_limited: "You're sending messages a bit too fast. Wait a moment, then try again.",
   invalid_input: "That message can't be sent. Please check it and try again.",
+  unauthorized: "Your session has ended. Please sign in again.",
+  wrong_credentials: "Wrong username or password.",
+  conflict: "A FAQ with this question already exists.",
+  not_found: "This FAQ no longer exists. It may have been deleted.",
+  admin_disabled: "The admin panel isn't set up on this server yet.",
   unavailable: "The assistant is starting up. Please try again in a few seconds.",
   unexpected: "We couldn't reach the assistant. Please try again.",
 };
 
-const HTTP_TOO_MANY_REQUESTS = 429;
-const HTTP_UNPROCESSABLE = 422;
+/** Server error codes we map to a specific message (others fall back to the status). */
+const KIND_BY_CODE: Record<string, ApiErrorKind> = {
+  invalid_credentials: "wrong_credentials",
+  authentication_required: "unauthorized",
+  duplicate_question: "conflict",
+  admin_disabled: "admin_disabled",
+  rate_limited: "rate_limited",
+  not_found: "not_found",
+};
+
 const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
+const HTTP_TOO_MANY_REQUESTS = 429;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 
-export function kindForStatus(status: number): ApiErrorKind {
-  if (status === HTTP_TOO_MANY_REQUESTS) return "rate_limited";
-  if (status === HTTP_UNPROCESSABLE || status === HTTP_BAD_REQUEST) return "invalid_input";
-  if (status === HTTP_SERVICE_UNAVAILABLE) return "unavailable";
-  return "unexpected";
+export function kindForStatus(status: number, code?: string): ApiErrorKind {
+  const byCode = code === undefined ? undefined : KIND_BY_CODE[code];
+  if (byCode) return byCode;
+  switch (status) {
+    case HTTP_TOO_MANY_REQUESTS:
+      return "rate_limited";
+    case HTTP_UNPROCESSABLE:
+    case HTTP_BAD_REQUEST:
+      return "invalid_input";
+    case HTTP_UNAUTHORIZED:
+      return "unauthorized";
+    case HTTP_NOT_FOUND:
+      return "not_found";
+    case HTTP_CONFLICT:
+      return "conflict";
+    case HTTP_SERVICE_UNAVAILABLE:
+      return "unavailable";
+    default:
+      return "unexpected";
+  }
 }

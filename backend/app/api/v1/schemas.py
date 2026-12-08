@@ -8,10 +8,22 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from app.domain.models import AnswerMode, ChatResponse, FaqCategory, RetrievedFaq
+from app.domain.models import (
+    ANSWER_MAX_LENGTH,
+    QUESTION_MAX_LENGTH,
+    TAGS_MAX_COUNT,
+    AnswerMode,
+    ChatResponse,
+    Faq,
+    FaqCategory,
+    FaqDraft,
+    RetrievedFaq,
+    Tag,
+)
 
 MESSAGE_MAX_CHARS = 500
 SESSION_ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
+CREDENTIAL_MAX_CHARS = 256
 
 
 class ApiModel(BaseModel):
@@ -104,3 +116,66 @@ class ChatResponseOut(ApiModel):
             is_fallback=response.is_fallback,
             mode=response.mode,
         )
+
+
+# ------------------------------------------------------------------ FAQs
+
+
+class FaqIn(ApiModel):
+    """A FAQ as sent by the admin panel (create or full update)."""
+
+    question: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=5, max_length=QUESTION_MAX_LENGTH)
+    ]
+    answer: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=5, max_length=ANSWER_MAX_LENGTH)
+    ]
+    category: FaqCategory
+    tags: list[Tag] = Field(default_factory=list, max_length=TAGS_MAX_COUNT)
+
+    def to_draft(self) -> FaqDraft:
+        """Map to the domain model (duplicate tags removed, order kept)."""
+        return FaqDraft(
+            question=self.question,
+            answer=self.answer,
+            category=self.category,
+            tags=tuple(dict.fromkeys(self.tags)),
+        )
+
+
+class FaqOut(ApiModel):
+    """A stored FAQ."""
+
+    id: int
+    question: str
+    answer: str
+    category: FaqCategory
+    tags: list[str]
+
+    @classmethod
+    def from_domain(cls, faq: Faq) -> Self:
+        """Map a domain FAQ to the public shape."""
+        return cls(
+            id=faq.id,
+            question=faq.question,
+            answer=faq.answer,
+            category=faq.category,
+            tags=list(faq.tags),
+        )
+
+
+# ------------------------------------------------------------------ auth
+
+
+class LoginRequest(ApiModel):
+    """Admin credentials. Length-capped so a huge body can't stall the hasher."""
+
+    username: Annotated[str, StringConstraints(min_length=1, max_length=CREDENTIAL_MAX_CHARS)]
+    password: Annotated[str, StringConstraints(min_length=1, max_length=CREDENTIAL_MAX_CHARS)]
+
+
+class SessionOut(ApiModel):
+    """Who is signed in."""
+
+    username: str
+    role: Literal["admin"]

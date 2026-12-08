@@ -10,7 +10,14 @@ from typing import Protocol
 import numpy as np
 from numpy.typing import NDArray
 
-from app.domain.models import AnswerMode, Faq, GeneratedAnswer, RetrievedFaq
+from app.domain.models import (
+    AnswerMode,
+    Faq,
+    FaqCategory,
+    FaqDraft,
+    GeneratedAnswer,
+    RetrievedFaq,
+)
 
 
 class TextPreprocessor(Protocol):
@@ -34,6 +41,38 @@ class FaqSource(Protocol):
 
     def load(self) -> Sequence[Faq]:
         """Return every FAQ, validated."""
+        ...
+
+
+class FaqRepository(Protocol):
+    """Durable storage for FAQs (Repository pattern). Methods are blocking."""
+
+    def search(self, query: str | None = None, category: FaqCategory | None = None) -> list[Faq]:
+        """FAQs ordered by id, optionally filtered by text (any field) and category."""
+        ...
+
+    def get(self, faq_id: int) -> Faq:
+        """One FAQ; raises ``NotFoundError`` if it does not exist."""
+        ...
+
+    def create(self, draft: FaqDraft) -> Faq:
+        """Store a new FAQ; raises ``DuplicateQuestionError`` on a repeated question."""
+        ...
+
+    def update(self, faq_id: int, draft: FaqDraft) -> Faq:
+        """Replace a FAQ's content."""
+        ...
+
+    def delete(self, faq_id: int) -> None:
+        """Remove a FAQ."""
+        ...
+
+    def count(self) -> int:
+        """Number of stored FAQs."""
+        ...
+
+    def seed(self, faqs: Sequence[Faq]) -> int:
+        """Insert ``faqs`` (keeping ids) only if storage is empty; return how many."""
         ...
 
 

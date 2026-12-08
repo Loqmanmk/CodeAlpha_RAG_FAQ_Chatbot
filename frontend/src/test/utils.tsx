@@ -45,6 +45,37 @@ export function mockFetch(...replies: FakeReply[]) {
   return { fetchMock, sent };
 }
 
+interface ApiCall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+type ApiHandler = (call: ApiCall) => { status?: number; body?: unknown } | undefined;
+
+/**
+ * Fake backend routed by "METHOD /path" (query string included in path), for
+ * screens that make several requests. Unmatched requests fail loudly.
+ */
+export function mockApi(routes: Record<string, ApiHandler>) {
+  const calls: ApiCall[] = [];
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    const path = url.replace("/api/v1", "");
+    const body: unknown = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
+    const call = { method, path, body };
+    calls.push(call);
+    const route = routes[`${method} ${path}`] ?? routes[`${method} ${path.split("?")[0] ?? ""}`];
+    const reply = route?.(call);
+    if (!reply) return Promise.reject(new Error(`Unexpected request: ${method} ${path}`));
+    const status = reply.status ?? 200;
+    return Promise.resolve(
+      new Response(status === 204 ? null : JSON.stringify(reply.body ?? null), { status }),
+    );
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  return { calls, fetchMock };
+}
+
 export const answer = (overrides: Partial<ChatResponse> = {}): ChatResponse => ({
   answer: "Standard delivery takes 3 to 5 business days.",
   confidence: 0.92,

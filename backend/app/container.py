@@ -1,34 +1,52 @@
 """Composition root: the one place where concrete classes are chosen and wired.
 
 Everything else depends on abstractions (``Retriever``, ``AnswerGenerator``,
-``Cache``...). Changing an implementation means changing a factory called
-from here, never a service or a router.
+``Cache``, ``FaqRepository``...). Changing an implementation means changing
+a factory called from here, never a service or a router.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from sqlalchemy import Engine
+
 from app.caching.factory import ClosableCache, build_cache
 from app.core.config import Settings
-from app.domain.interfaces import AnswerGenerator, FaqSource, IndexedRetriever, TextPreprocessor
+from app.core.logging import get_logger
+from app.domain.interfaces import (
+    AnswerGenerator,
+    FaqRepository,
+    FaqSource,
+    IndexedRetriever,
+    TextPreprocessor,
+)
 from app.domain.models import Faq
 from app.generation.factory import build_generator
 from app.nlp.factory import build_preprocessor
+from app.persistence.db import create_db_engine
+from app.persistence.faq_repository import SqlFaqRepository
 from app.persistence.json_source import JsonFaqSource
 from app.retrieval.factory import build_retriever
 from app.services.chat_service import AnswerPolicy, ChatService
+from app.services.events import EventBus, FaqsChanged
+from app.services.faq_admin_service import FaqAdminService
+from app.services.index_updater import IndexUpdater
+
+logger = get_logger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
 class Resources:
     """Long-lived, shared objects created once at startup."""
 
+    engine: Engine
     faqs: Sequence[Faq]
     preprocessor: TextPreprocessor
     retriever: IndexedRetriever
     generator: AnswerGenerator
     cache: ClosableCache
     chat_service: ChatService
+    faq_admin_service: FaqAdminService
 
 
 def answer_policy(settings: Settings) -> AnswerPolicy:
@@ -41,17 +59,37 @@ def answer_policy(settings: Settings) -> AnswerPolicy:
     )
 
 
+def load_knowledge_base(settings: Settings, repository: FaqRepository) -> Sequence[Faq]:
+    """The database is the source of truth; the JSON file only seeds it once."""
+    seed: FaqSource = JsonFaqSource(settings.faq_seed_path)
+    inserted = repository.seed(seed.load()) if repository.count() == 0 else 0
+    if inserted:
+        logger.info("database_seeded", faq_count=inserted)
+    return repository.search()
+
+
 def build_resources(settings: Settings) -> Resources:
     """Load data and models, build the index and wire the services.
 
     Blocking (disk, model loading, embeddings): run it in a worker thread.
     """
-    source: FaqSource = JsonFaqSource(settings.faq_seed_path)
-    faqs = source.load()
-    preprocessor = build_preprocessor(settings)
-    retriever = build_retriever(settings, preprocessor, faqs)
-    generator = build_generator(settings)
-    cache = build_cache(settings)
+    engine = create_db_engine(settings.database_url)
+    try:
+        repository = SqlFaqRepository(engine)
+        faqs = load_knowledge_base(settings, repository)
+        preprocessor = build_preprocessor(settings)
+        retriever = build_retriever(settings, preprocessor, faqs)
+        generator = build_generator(settings)
+        cache = build_cache(settings)
+    except Exception:
+        engine.dispose()  # failed startup must not leak open database connections
+        raise
+
+    # Observer: every FAQ change rebuilds the index. Cached answers go stale on
+    # their own, because cache keys include the index fingerprint.
+    events: EventBus[FaqsChanged] = EventBus()
+    events.subscribe(IndexUpdater(retriever))
+
     chat_service = ChatService(
         retriever,
         generator,
@@ -59,4 +97,13 @@ def build_resources(settings: Settings) -> Resources:
         cache,
         cache_ttl_seconds=settings.cache_ttl_seconds,
     )
-    return Resources(faqs, preprocessor, retriever, generator, cache, chat_service)
+    return Resources(
+        engine=engine,
+        faqs=faqs,
+        preprocessor=preprocessor,
+        retriever=retriever,
+        generator=generator,
+        cache=cache,
+        chat_service=chat_service,
+        faq_admin_service=FaqAdminService(repository, events),
+    )

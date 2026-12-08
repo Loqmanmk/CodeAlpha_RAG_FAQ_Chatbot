@@ -37,6 +37,46 @@ class NotFoundError(AppError):
     message = "We couldn't find what you were looking for."
 
 
+class DuplicateQuestionError(AppError):
+    """Another FAQ already asks the same question."""
+
+    code = "duplicate_question"
+    status_code = HTTPStatus.CONFLICT
+    message = "A FAQ with this question already exists."
+
+
+class AuthenticationRequiredError(AppError):
+    """No valid admin session."""
+
+    code = "authentication_required"
+    status_code = HTTPStatus.UNAUTHORIZED
+    message = "Please sign in to continue."
+
+
+class InvalidCredentialsError(AppError):
+    """Wrong username or password (deliberately not saying which)."""
+
+    code = "invalid_credentials"
+    status_code = HTTPStatus.UNAUTHORIZED
+    message = "Wrong username or password."
+
+
+class TooManyAttemptsError(AppError):
+    """Too many sign-in attempts from one address."""
+
+    code = "rate_limited"
+    status_code = HTTPStatus.TOO_MANY_REQUESTS
+    message = "Too many sign-in attempts. Please wait a minute and try again."
+
+
+class AdminDisabledError(AppError):
+    """Admin credentials are not configured on this server."""
+
+    code = "admin_disabled"
+    status_code = HTTPStatus.SERVICE_UNAVAILABLE
+    message = "The admin panel isn't set up on this server."
+
+
 class ServiceUnavailableError(AppError):
     """A dependency (models, index, database) is not ready yet."""
 

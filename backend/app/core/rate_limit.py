@@ -8,6 +8,9 @@ from http import HTTPStatus
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from limits import parse
+from limits.storage import storage_from_string
+from limits.strategies import MovingWindowRateLimiter
 from slowapi import Limiter
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
@@ -24,6 +27,27 @@ def build_limiter(settings: Settings) -> Limiter:
         storage_uri=settings.rate_limit_storage_uri,
         headers_enabled=False,
     )
+
+
+class Throttle:
+    """A named, stricter limit for one sensitive action (e.g. admin login).
+
+    Shares the configured storage, so with Redis the limit holds across instances.
+    """
+
+    def __init__(self, scope: str, rate: str, storage_uri: str) -> None:
+        self._scope = scope
+        self._item = parse(rate)
+        self._limiter = MovingWindowRateLimiter(storage_from_string(storage_uri))
+
+    def allow(self, key: str) -> bool:
+        """Record one attempt for ``key``; False once the limit is reached."""
+        return self._limiter.hit(self._item, self._scope, key)
+
+
+def build_login_throttle(settings: Settings) -> Throttle:
+    """Brute-force protection for the admin sign-in."""
+    return Throttle("admin-login", settings.rate_limit_login, settings.rate_limit_storage_uri)
 
 
 async def rate_limit_exceeded_handler(_: Request, exc: Exception) -> JSONResponse:

@@ -115,11 +115,33 @@ React 19 + TypeScript (strict) + Tailwind CSS v4, in `frontend/src/`:
 - **Robust client:** input validated with Zod before sending, server replies validated against the contract (a malformed reply becomes a friendly error, never broken UI), 15 s timeout, a new chat cancels any request in flight.
 - Business logic lives in the `useChat` hook; components only render.
 
+## Admin panel
+
+At `/admin`: sign in, then search, create, edit and delete FAQs. **Every change re-indexes the assistant before the save returns**, so the next chat message already uses it (Observer pattern, see [ADR 5](docs/adr/0005-admin-auth-and-reindex-on-change.md)).
+
+To enable it, generate your credentials and paste the three printed lines into `.env`:
+
+```bash
+make admin-credentials     # Windows: .\tasks.ps1 admin-credentials
+make up
+```
+
+The panel is then at http://localhost:5174/admin. Without these settings the chat still works and the admin panel stays disabled. In production they are **required**: the backend refuses to start without them.
+
+Security in short: argon2id password hash in `.env` (never the password), a 30-minute JWT in an **httpOnly, Secure, SameSite=Strict** cookie, 5 sign-in attempts per minute per IP, and every write endpoint protected by the admin role.
+
 ## API (`/api/v1`)
 
 | Method | Path | Description |
 |---|---|---|
 | POST | `/chat` | `{ "message": "...", "session_id"?: "..." }` → answer, confidence, sources, suggestions, `is_fallback`, mode |
+| POST | `/auth/login` | `{ username, password }` → sets the admin session cookie (204) |
+| POST | `/auth/logout` | Clears the session cookie |
+| GET | `/auth/me` | The signed-in admin, or 401 |
+| GET | `/faqs?q=&category=` | List and search FAQs (public) |
+| GET | `/faqs/{id}` | One FAQ (public) |
+| POST | `/faqs` | Create (admin) → re-index |
+| PUT / DELETE | `/faqs/{id}` | Update / delete (admin) → re-index |
 | GET | `/health` | Liveness, index size and active answer mode |
 | GET | `/ready` | Ready once the dataset, spaCy model and index are loaded |
 
@@ -132,7 +154,7 @@ curl -X POST http://localhost:8001/api/v1/chat -H "Content-Type: application/jso
 
 ## Dataset
 
-`backend/data/faqs.json` holds 64 FAQs for a fictional online store, in 9 categories (orders, shipping, returns, payments, account, products, promotions, privacy, support). It is validated at startup; the API refuses to start if it is invalid.
+`backend/data/faqs.json` holds 64 FAQs for a fictional online store, in 9 categories (orders, shipping, returns, payments, account, products, promotions, privacy, support). On first start it seeds the SQLite database (in the `backend_data` volume), which is the source of truth from then on. The seed is validated; the API refuses to start if it is invalid.
 
 ## Architecture decisions
 

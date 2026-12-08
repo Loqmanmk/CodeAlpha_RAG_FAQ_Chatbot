@@ -63,8 +63,8 @@ def test_security_headers_present(client: TestClient) -> None:
     assert "Strict-Transport-Security" not in headers
 
 
-def test_hsts_enabled_in_production() -> None:
-    settings = Settings(_env_file=None, environment="production")
+def test_hsts_enabled_in_production(admin_settings: dict[str, object]) -> None:
+    settings = Settings(_env_file=None, environment="production", **admin_settings)  # type: ignore[arg-type]
     with TestClient(create_app(settings)) as client:
         headers = client.get(f"{API}/health").headers
     assert "max-age" in headers["Strict-Transport-Security"]

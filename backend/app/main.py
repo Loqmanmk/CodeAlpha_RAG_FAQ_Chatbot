@@ -26,7 +26,12 @@ from app.core.middleware import (
     RequestContextMiddleware,
     SecurityHeadersMiddleware,
 )
-from app.core.rate_limit import build_limiter, rate_limit_exceeded_handler
+from app.core.rate_limit import (
+    build_limiter,
+    build_login_throttle,
+    rate_limit_exceeded_handler,
+)
+from app.services.auth_service import AuthService
 
 logger = get_logger(__name__)
 
@@ -45,6 +50,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.retriever = resources.retriever
     app.state.generator = resources.generator
     app.state.chat_service = resources.chat_service
+    app.state.faq_admin_service = resources.faq_admin_service
+    if not settings.admin_enabled:
+        logger.warning("admin_disabled", hint="set APP_ADMIN_* and APP_JWT_SECRET to enable")
     logger.info(
         "resources_loaded",
         faq_count=len(resources.faqs),
@@ -62,6 +70,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         app.state.ready = False
         await resources.cache.close()
+        resources.engine.dispose()
         logger.info("shutdown")
 
 
@@ -75,6 +84,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=settings.version,
         lifespan=lifespan,
         openapi_url=f"{settings.api_prefix}/openapi.json",
+        # No "/faqs/" -> "/faqs" redirects: behind a proxy they can point clients at
+        # the internal hostname (e.g. http://backend:8000). Wrong paths simply 404.
+        redirect_slashes=False,
     )
     app.state.settings = settings
     app.state.ready = False
@@ -84,6 +96,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     limiter.exempt(health.health)
     limiter.exempt(health.ready)
     app.state.limiter = limiter
+    app.state.login_throttle = build_login_throttle(settings)
+    app.state.auth_service = AuthService(settings)
 
     register_exception_handlers(app)
     app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)

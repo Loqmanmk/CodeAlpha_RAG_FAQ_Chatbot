@@ -5,7 +5,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -20,6 +20,7 @@ EmbeddingModel = Literal[
 ]
 
 WILDCARD_ORIGIN = "*"
+MIN_SECRET_CHARS = 32
 
 
 class Settings(BaseSettings):
@@ -85,6 +86,19 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=300, ge=0, le=86_400)
     cache_max_entries: int = Field(default=1000, ge=1, le=100_000)
 
+    # ---- Database (FAQs). The JSON seed fills it on first start only.
+    database_url: str = Field(default="sqlite:////data/faqs.db", pattern=r"^sqlite:///.+")
+
+    # ---- Admin authentication
+    # All three must be set to enable the admin panel (required in production).
+    admin_username: str | None = Field(default=None, min_length=3, max_length=64)
+    admin_password_hash: SecretStr | None = None  # argon2 hash: `make hash-password`
+    jwt_secret: SecretStr | None = None  # >= 32 random characters
+    jwt_ttl_minutes: int = Field(default=30, ge=5, le=480)
+    # Secure cookies are sent over HTTPS only (browsers also allow them on localhost).
+    cookie_secure: bool = True
+    rate_limit_login: str = Field(default="5/minute", min_length=3, max_length=64)
+
     @field_validator("cors_origins", mode="before")
     @classmethod
     def _parse_origins(cls, value: object) -> object:
@@ -104,10 +118,39 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         return self
 
+    @model_validator(mode="after")
+    def _check_admin_settings(self) -> Self:
+        """Admin auth is all-or-nothing, and mandatory in production."""
+        values = (self.admin_username, self.admin_password_hash, self.jwt_secret)
+        configured = sum(value is not None for value in values)
+        if configured not in (0, len(values)):
+            msg = "Set APP_ADMIN_USERNAME, APP_ADMIN_PASSWORD_HASH and APP_JWT_SECRET together."
+            raise ValueError(msg)
+        if self.is_production and configured == 0:
+            msg = "Admin credentials and APP_JWT_SECRET are required in production."
+            raise ValueError(msg)
+        if (
+            self.jwt_secret is not None
+            and len(self.jwt_secret.get_secret_value()) < MIN_SECRET_CHARS
+        ):
+            msg = f"APP_JWT_SECRET must be at least {MIN_SECRET_CHARS} characters."
+            raise ValueError(msg)
+        if self.admin_password_hash is not None and not (
+            self.admin_password_hash.get_secret_value().startswith("$argon2")
+        ):
+            msg = "APP_ADMIN_PASSWORD_HASH must be an argon2 hash (see `make hash-password`)."
+            raise ValueError(msg)
+        return self
+
     @property
     def is_production(self) -> bool:
         """True when running with production hardening."""
         return self.environment == "production"
+
+    @property
+    def admin_enabled(self) -> bool:
+        """True when the admin panel can be used."""
+        return self.admin_username is not None
 
 
 @lru_cache
